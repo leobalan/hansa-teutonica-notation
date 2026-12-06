@@ -382,6 +382,9 @@ List<Diagnostic> validatePosition(Position p, BoardRegistry registry) {
     if (!slot.startsWith('a') && int.parse(slot) > c.offices.length) {
       err('office ${e.key}: ${c.name} has only ${c.offices.length} offices');
     }
+    if (slot.startsWith('a') && e.value.viaGreen && !c.green) {
+      err('office ${e.key}: a Green City office needs a green city');
+    }
     seat(e.value.seat, 'office ${e.key}');
   }
   for (final r in p.boardMarkers.keys) {

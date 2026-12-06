@@ -84,4 +84,75 @@ void main() {
     expect(p.over, isTrue);
     expect(p.encode(), over);
   });
+
+  group('green-city office order (standalone, no game log)', () {
+    final registry = BoardRegistry.load('boards');
+    String east(String offices) => 'HT-EAST@1 - 12:1 a0+0p0w0s0 - - - $offices '
+        '- - 1:4t2m:11111:0:0;2:4t2m:11111:0:0;3:4t2m:11111:0:0 1=-;2=-;3=- '
+        '- A32,A42,AP3,DV2,EX2,M31 -|1=-;2=-;3=- - p';
+
+    // Belgard is a green city with no base offices. Seat 1 made a post with the
+    // Green City marker first (it goes right); seat 2 then used an Additional
+    // Post marker (it goes left).
+    final both = east('BEL=+1mg,2tx');
+
+    test('round-trips byte for byte and keeps both origins', () {
+      final p = Position.decode(both);
+      expect(p.encode(), both);
+      expect(p.offices['BEL#a1'], const PosPiece(1, 'm', viaGreen: true));
+      expect(p.offices['BEL#a2'], const PosPiece(2, 't', viaMarker: true));
+      expect(validatePosition(p, registry), isEmpty);
+    });
+
+    test('left-to-right order is rebuilt from the position alone', () {
+      final p = Position.decode(both);
+      expect(
+          p.officeLine('BEL').map((e) => e.$1).toList(), ['BEL#a2', 'BEL#a1']);
+      expect(p.officeLine('BEL').map((e) => e.$2!.seat).toList(), [2, 1]);
+    });
+
+    test('the rightmost office breaks the control tie', () {
+      expect(Position.decode(both).controller('BEL'), 1);
+      // Same two pieces, the other creation order: the Additional Post office
+      // is still on the left, so the Green City owner still controls.
+      final other = Position.decode(east('BEL=+2tx,1mg'));
+      expect(other.officeLine('BEL').map((e) => e.$2!.seat).toList(), [2, 1]);
+      expect(other.controller('BEL'), 1);
+      // A second Additional Post piece for seat 2 breaks the tie by count.
+      final three = Position.decode(east('BEL=+1mg,2tx,2tx'));
+      expect(three.officeLine('BEL').map((e) => e.$1).toList(),
+          ['BEL#a3', 'BEL#a2', 'BEL#a1']);
+      expect(three.controller('BEL'), 2);
+    });
+
+    test('base offices stay between the two kinds of additional office', () {
+      final p = Position.decode(east('LUB=1t+2tx,3tx'));
+      expect(p.officeLine('LUB').map((e) => e.$1).toList(),
+          ['LUB#a2', 'LUB#a1', 'LUB#1']);
+      expect(p.controller('LUB'), isNotNull);
+    });
+
+    test('an additional office must name its origin', () {
+      expect(() => Position.decode(east('BEL=+1m')), throwsA(anything));
+      expect(
+          () => Position(
+                board: 'HT-EAST',
+                boardVersion: 1,
+                modules: const [],
+                turn: 1,
+                seat: 1,
+                offices: const {'BEL#a1': PosPiece(1, 't')},
+                players: Position.decode(both).players,
+              ).encode(),
+          throwsStateError);
+    });
+
+    test('a Green City office needs a green city', () {
+      final bad = Position.decode(east('ALL=+1mg'));
+      expect(
+          validatePosition(bad, registry),
+          contains(isA<Diagnostic>()
+              .having((d) => d.message, 'message', contains('green city'))));
+    });
+  });
 }

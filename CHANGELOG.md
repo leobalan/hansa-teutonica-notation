@@ -21,3 +21,4 @@ First draft of the notation.
 - Parser accepts `<SRC` in `+PW`/`+P2` placements.
 - 12 hand-built engine scenarios for swaps, `+DP`, `+PW`, `+M2` swap, `B M3`,
   prestige 3/4, favour tiles and Develop markers; goldens in `test/scenarios/`.
+- HTN-POS field 8: each additional office now carries an origin letter, `x` (Additional Post, placed left) or `g` (Green City marker, placed right), so left-to-right order and city control follow from the position alone (SPEC 4.2); `Position.officeLine`/`controller`; standalone green-city round-trip test (#3).

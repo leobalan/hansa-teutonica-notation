@@ -95,8 +95,10 @@ Rulebook page numbers to be filled in by the maintainer.
 6. **A bare route action** (`C ROUTE` with no reward) is accepted by the engine although the UI
    rejects it. HTN allows it (it is a legal transcript of what the engine did); revisit if the rulebook
    forbids passing on the reward.
-7. **Additional-office numbering on green cities** puts each new post to the *left* of the others, but
-   Establish-Green-City-Post (`GC`) adds to the right (engine comment, Eastern rulebook). HTN-POS
-   numbers additional offices `a1..an` in creation order and does not encode left/right.
+7. **Additional-office numbering on green cities** - **resolved by a format change.** An Additional Post
+   office goes to the *left* of the others, while Establish-Green-City-Post (`GC`) adds to the *right*,
+   and the rightmost office breaks control ties. HTN-POS field 8 still numbers additional offices
+   `a1..an` in creation order, but each now carries an origin letter (`x` Additional Post, `g` Green
+   City), from which left-to-right order and control are rebuilt (SPEC 4.2).
 8. **Early stop of a Move** (ending it with fewer than N moves) is allowed once at least one piece moved;
    the rulebook text on "up to N" should be checked.
