@@ -76,7 +76,10 @@ the awards), `endCities` (completed cities that end the game), `startMarkerRoute
   privilege, `P2` place two, `GC` establish a green-city post, `PW` place two in Wales or Scotland.
 
 A board id plus `BoardVersion` pins every code in a record. Editing a published board file MUST
-bump `version`; old versions stay available (section 5).
+bump `version`; old versions stay available. A validator resolves the exact `(Board, BoardVersion)`
+pair of a record, or of the `ID@VERSION` field of an HTN-POS position, and MUST reject a missing or
+unknown version; it never falls back to a newer revision. Several versions of one board id can be
+installed side by side.
 
 ## 3. Record format
 
@@ -109,7 +112,7 @@ MUST NOT appear twice. Unknown tags MUST be preserved by writers and ignored by 
 | `Board` | yes | board id (section 2) |
 | `BoardVersion` | yes | board file version the record was written against |
 | `Players` | yes | number of seats, 3-5 |
-| `Modules` | yes | `-`, or `MC`, `EF`, `MC+EF` (Mission Cards, Emperor's Favour) |
+| `Modules` | yes | `-` for none, or `MC`, `EF`, `MC+EF` (Mission Cards, Emperor's Favour); the tag may not be omitted |
 | `Ruleset` | no | rules edition; the reference corpus uses `HTBB-1` (the rules as the reference engine implements them) |
 | `StartSeat` | no (default 1) | seat that takes turn 1 |
 | `Markers` | yes | the starting gold markers: `ROUTE=KINDg` entries, space separated, sorted |

@@ -1,0 +1,724 @@
+{
+ "id": "HT-BASE-3",
+ "version": 2,
+ "name": "Base game, 3 players",
+ "playerCounts": [
+  3
+ ],
+ "cities": [
+  {
+   "code": "ARN",
+   "name": "Arnheim",
+   "offices": [
+    {
+     "piece": "t",
+     "privilege": 1
+    },
+    {
+     "piece": "m",
+     "privilege": 1
+    },
+    {
+     "piece": "t",
+     "privilege": 2
+    },
+    {
+     "piece": "t",
+     "privilege": 3
+    }
+   ]
+  },
+  {
+   "code": "BRE",
+   "name": "Bremen",
+   "offices": [
+    {
+     "piece": "t",
+     "privilege": 3
+    }
+   ]
+  },
+  {
+   "code": "BRU",
+   "name": "Brunswiek",
+   "offices": [
+    {
+     "piece": "t",
+     "privilege": 2
+    }
+   ]
+  },
+  {
+   "code": "COE",
+   "name": "Coellen",
+   "offices": [
+    {
+     "piece": "t",
+     "privilege": 1,
+     "vp": 1
+    },
+    {
+     "piece": "t",
+     "privilege": 3
+    }
+   ],
+   "flags": [
+    "prestige"
+   ]
+  },
+  {
+   "code": "DOR",
+   "name": "Dortmund",
+   "offices": [
+    {
+     "piece": "m",
+     "privilege": 1
+    },
+    {
+     "piece": "t",
+     "privilege": 2
+    }
+   ]
+  },
+  {
+   "code": "DUI",
+   "name": "Duisburg",
+   "offices": [
+    {
+     "piece": "t",
+     "privilege": 1
+    }
+   ]
+  },
+  {
+   "code": "EMD",
+   "name": "Emden",
+   "offices": [
+    {
+     "piece": "m",
+     "privilege": 1
+    },
+    {
+     "piece": "t",
+     "privilege": 3
+    }
+   ]
+  },
+  {
+   "code": "GOS",
+   "name": "Goslar",
+   "offices": [
+    {
+     "piece": "t",
+     "privilege": 1
+    }
+   ]
+  },
+  {
+   "code": "GOT",
+   "name": "Gottingen",
+   "offices": [
+    {
+     "piece": "t",
+     "privilege": 1
+    },
+    {
+     "piece": "t",
+     "privilege": 2
+    }
+   ]
+  },
+  {
+   "code": "GRO",
+   "name": "Groningen",
+   "offices": [
+    {
+     "piece": "t",
+     "privilege": 1,
+     "vp": 1
+    },
+    {
+     "piece": "m",
+     "privilege": 2
+    }
+   ]
+  },
+  {
+   "code": "HAL",
+   "name": "Halle",
+   "offices": [
+    {
+     "piece": "t",
+     "privilege": 1,
+     "vp": 1
+    },
+    {
+     "piece": "t",
+     "privilege": 2
+    }
+   ]
+  },
+  {
+   "code": "HAM",
+   "name": "Hamburg",
+   "offices": [
+    {
+     "piece": "t",
+     "privilege": 1
+    },
+    {
+     "piece": "t",
+     "privilege": 2
+    },
+    {
+     "piece": "t",
+     "privilege": 4
+    },
+    {
+     "piece": "t",
+     "privilege": 4
+    }
+   ]
+  },
+  {
+   "code": "HAN",
+   "name": "Hannover",
+   "offices": [
+    {
+     "piece": "t",
+     "privilege": 1
+    },
+    {
+     "piece": "t",
+     "privilege": 3
+    }
+   ]
+  },
+  {
+   "code": "HIL",
+   "name": "Hildesheim",
+   "offices": [
+    {
+     "piece": "t",
+     "privilege": 1
+    },
+    {
+     "piece": "t",
+     "privilege": 4
+    }
+   ]
+  },
+  {
+   "code": "KAM",
+   "name": "Kampen",
+   "offices": [
+    {
+     "piece": "t",
+     "privilege": 2
+    },
+    {
+     "piece": "t",
+     "privilege": 4
+    }
+   ]
+  },
+  {
+   "code": "LUB",
+   "name": "L\u00fcbeck",
+   "offices": [
+    {
+     "piece": "t",
+     "privilege": 1,
+     "vp": 1
+    },
+    {
+     "piece": "t",
+     "privilege": 3
+    }
+   ]
+  },
+  {
+   "code": "LUN",
+   "name": "Luneburg",
+   "offices": [
+    {
+     "piece": "m",
+     "privilege": 1
+    }
+   ]
+  },
+  {
+   "code": "MAG",
+   "name": "Magdeburg",
+   "offices": [
+    {
+     "piece": "m",
+     "privilege": 1
+    },
+    {
+     "piece": "t",
+     "privilege": 2
+    }
+   ]
+  },
+  {
+   "code": "MIN",
+   "name": "Minden",
+   "offices": [
+    {
+     "piece": "t",
+     "privilege": 1
+    },
+    {
+     "piece": "t",
+     "privilege": 2
+    },
+    {
+     "piece": "t",
+     "privilege": 3
+    },
+    {
+     "piece": "t",
+     "privilege": 4
+    }
+   ]
+  },
+  {
+   "code": "MUN",
+   "name": "Munster",
+   "offices": [
+    {
+     "piece": "m",
+     "privilege": 1
+    },
+    {
+     "piece": "t",
+     "privilege": 2
+    }
+   ]
+  },
+  {
+   "code": "OSN",
+   "name": "Osnabruck",
+   "offices": [
+    {
+     "piece": "t",
+     "privilege": 1
+    },
+    {
+     "piece": "t",
+     "privilege": 2
+    },
+    {
+     "piece": "t",
+     "privilege": 4
+    }
+   ]
+  },
+  {
+   "code": "PAD",
+   "name": "Paderborn",
+   "offices": [
+    {
+     "piece": "t",
+     "privilege": 1
+    },
+    {
+     "piece": "m",
+     "privilege": 4
+    }
+   ]
+  },
+  {
+   "code": "PER",
+   "name": "Perleberg",
+   "offices": [
+    {
+     "piece": "t",
+     "privilege": 1
+    },
+    {
+     "piece": "t",
+     "privilege": 3
+    },
+    {
+     "piece": "m",
+     "privilege": 4
+    }
+   ]
+  },
+  {
+   "code": "QUE",
+   "name": "Quedlinburg",
+   "offices": [
+    {
+     "piece": "m",
+     "privilege": 2
+    },
+    {
+     "piece": "m",
+     "privilege": 3
+    }
+   ]
+  },
+  {
+   "code": "STA",
+   "name": "Stade",
+   "offices": [
+    {
+     "piece": "m",
+     "privilege": 1,
+     "vp": 1
+    }
+   ]
+  },
+  {
+   "code": "STE",
+   "name": "Stendal",
+   "offices": [
+    {
+     "piece": "t",
+     "privilege": 1
+    },
+    {
+     "piece": "m",
+     "privilege": 1
+    },
+    {
+     "piece": "t",
+     "privilege": 2
+    },
+    {
+     "piece": "t",
+     "privilege": 3
+    }
+   ]
+  },
+  {
+   "code": "WAR",
+   "name": "Warburg",
+   "offices": [
+    {
+     "piece": "t",
+     "privilege": 2,
+     "vp": 1
+    },
+    {
+     "piece": "t",
+     "privilege": 3
+    }
+   ]
+  }
+ ],
+ "routes": [
+  {
+   "id": "ARN-DUI",
+   "a": "ARN",
+   "b": "DUI",
+   "spaces": 3
+  },
+  {
+   "id": "ARN-KAM",
+   "a": "ARN",
+   "b": "KAM",
+   "spaces": 3
+  },
+  {
+   "id": "ARN-MUN",
+   "a": "ARN",
+   "b": "MUN",
+   "spaces": 3
+  },
+  {
+   "id": "BRE-HAM",
+   "a": "BRE",
+   "b": "HAM",
+   "spaces": 4
+  },
+  {
+   "id": "BRE-HAN",
+   "a": "BRE",
+   "b": "HAN",
+   "spaces": 3
+  },
+  {
+   "id": "BRE-MIN",
+   "a": "BRE",
+   "b": "MIN",
+   "spaces": 3
+  },
+  {
+   "id": "BRE-OSN",
+   "a": "BRE",
+   "b": "OSN",
+   "spaces": 3
+  },
+  {
+   "id": "BRU-MIN",
+   "a": "BRU",
+   "b": "MIN",
+   "spaces": 4
+  },
+  {
+   "id": "BRU-STE",
+   "a": "BRU",
+   "b": "STE",
+   "spaces": 4
+  },
+  {
+   "id": "COE-WAR",
+   "a": "COE",
+   "b": "WAR",
+   "spaces": 4
+  },
+  {
+   "id": "DOR-DUI",
+   "a": "DOR",
+   "b": "DUI",
+   "spaces": 2
+  },
+  {
+   "id": "DOR-PAD",
+   "a": "DOR",
+   "b": "PAD",
+   "spaces": 3
+  },
+  {
+   "id": "EMD-GRO",
+   "a": "EMD",
+   "b": "GRO",
+   "spaces": 3
+  },
+  {
+   "id": "EMD-OSN",
+   "a": "EMD",
+   "b": "OSN",
+   "spaces": 4
+  },
+  {
+   "id": "GOS-HIL",
+   "a": "GOS",
+   "b": "HIL",
+   "spaces": 3
+  },
+  {
+   "id": "GOS-MAG",
+   "a": "GOS",
+   "b": "MAG",
+   "spaces": 2
+  },
+  {
+   "id": "GOS-QUE",
+   "a": "GOS",
+   "b": "QUE",
+   "spaces": 4
+  },
+  {
+   "id": "GOT-QUE",
+   "a": "GOT",
+   "b": "QUE",
+   "spaces": 4
+  },
+  {
+   "id": "HAL-QUE",
+   "a": "HAL",
+   "b": "QUE",
+   "spaces": 4
+  },
+  {
+   "id": "HAM-LUB",
+   "a": "HAM",
+   "b": "LUB",
+   "spaces": 3
+  },
+  {
+   "id": "HAM-LUN",
+   "a": "HAM",
+   "b": "LUN",
+   "spaces": 4
+  },
+  {
+   "id": "HAM-STA",
+   "a": "HAM",
+   "b": "STA",
+   "spaces": 3
+  },
+  {
+   "id": "HAN-LUN",
+   "a": "HAN",
+   "b": "LUN",
+   "spaces": 3
+  },
+  {
+   "id": "HAN-MIN",
+   "a": "HAN",
+   "b": "MIN",
+   "spaces": 3
+  },
+  {
+   "id": "HIL-PAD",
+   "a": "HIL",
+   "b": "PAD",
+   "spaces": 3
+  },
+  {
+   "id": "KAM-OSN",
+   "a": "KAM",
+   "b": "OSN",
+   "spaces": 2
+  },
+  {
+   "id": "LUN-PER",
+   "a": "LUN",
+   "b": "PER",
+   "spaces": 3
+  },
+  {
+   "id": "MAG-STE",
+   "a": "MAG",
+   "b": "STE",
+   "spaces": 3
+  },
+  {
+   "id": "MIN-MUN",
+   "a": "MIN",
+   "b": "MUN",
+   "spaces": 3
+  },
+  {
+   "id": "MIN-PAD",
+   "a": "MIN",
+   "b": "PAD",
+   "spaces": 3
+  },
+  {
+   "id": "PAD-WAR",
+   "a": "PAD",
+   "b": "WAR",
+   "spaces": 3
+  },
+  {
+   "id": "PER-STE",
+   "a": "PER",
+   "b": "STE",
+   "spaces": 3
+  }
+ ],
+ "abilityTracks": [
+  {
+   "ability": "A",
+   "name": "actions",
+   "levels": [
+    2,
+    3,
+    3,
+    4,
+    4,
+    5
+   ]
+  },
+  {
+   "ability": "P",
+   "name": "privilege",
+   "levels": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "ability": "B",
+   "name": "bank",
+   "levels": [
+    3,
+    5,
+    7,
+    99
+   ]
+  },
+  {
+   "ability": "K",
+   "name": "cityKeys",
+   "levels": [
+    1,
+    2,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "ability": "L",
+   "name": "bookOfKnowledge",
+   "levels": [
+    2,
+    3,
+    4,
+    5
+   ]
+  }
+ ],
+ "upgradeTiles": [
+  {
+   "ability": "A",
+   "city": "GOT"
+  },
+  {
+   "ability": "L",
+   "city": "GRO"
+  },
+  {
+   "ability": "K",
+   "city": "HAL"
+  },
+  {
+   "ability": "B",
+   "city": "LUB"
+  },
+  {
+   "ability": "P",
+   "city": "STA"
+  }
+ ],
+ "prestige": {
+  "city": "COE",
+  "levels": [
+   {
+    "level": 1,
+    "privilege": 1,
+    "vp": 7
+   },
+   {
+    "level": 2,
+    "privilege": 2,
+    "vp": 8
+   },
+   {
+    "level": 3,
+    "privilege": 3,
+    "vp": 9
+   },
+   {
+    "level": 4,
+    "privilege": 4,
+    "vp": 11
+   }
+  ]
+ },
+ "eastWest": {
+  "west": "ARN",
+  "east": "STE",
+  "awards": [
+   7,
+   4,
+   2
+  ]
+ },
+ "endCities": 10,
+ "startMarkerRoutes": [
+  "BRE-OSN",
+  "LUN-PER",
+  "GOS-HIL"
+ ]
+}

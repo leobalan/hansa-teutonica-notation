@@ -42,14 +42,21 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
     err('missing [Board] header');
     return out;
   }
-  final board = registry[boardId];
-  if (board == null) {
+  if (registry[boardId] == null) {
     err('unknown board "$boardId"');
     return out;
   }
-  final bv = r.header('BoardVersion');
-  if (bv != null && int.tryParse(bv) != board.version) {
-    err('BoardVersion $bv does not match the loaded board version ${board.version}');
+  final bvText = r.header('BoardVersion');
+  if (bvText == null) {
+    err('missing [BoardVersion] header');
+    return out;
+  }
+  final bv = int.tryParse(bvText);
+  final board = bv == null ? null : registry.resolve(boardId, bv);
+  if (board == null) {
+    err('unknown BoardVersion "$bvText" for $boardId (installed: '
+        '${registry.versionsOf(boardId).join(', ')})');
+    return out;
   }
   final players = int.tryParse(r.header('Players') ?? '');
   if (players == null) {
@@ -60,9 +67,10 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
     err('board $boardId does not support $players players '
         '(supports ${board.playerCounts.join(', ')})');
   }
-  final mods = r.header('Modules') ?? '-';
+  final mods = r.header('Modules');
+  if (mods == null) err('missing [Modules] header (use "-" for none)');
   final modSet = <String>{};
-  if (mods != '-') {
+  if (mods != null && mods != '-') {
     for (final m in mods.split('+')) {
       if (m != 'MC' && m != 'EF') err('unknown module "$m"');
       modSet.add(m);
@@ -339,13 +347,15 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
 List<Diagnostic> validatePosition(Position p, BoardRegistry registry) {
   final out = <Diagnostic>[];
   void err(String m) => out.add(Diagnostic(Severity.error, m, 0, 0));
-  final board = registry[p.board];
-  if (board == null) {
+  if (registry[p.board] == null) {
     err('unknown board "${p.board}"');
     return out;
   }
-  if (p.boardVersion != board.version) {
-    err('board version ${p.boardVersion} does not match loaded ${board.version}');
+  final board = registry.resolve(p.board, p.boardVersion);
+  if (board == null) {
+    err('unknown board version ${p.boardVersion} for ${p.board} (installed: '
+        '${registry.versionsOf(p.board).join(', ')})');
+    return out;
   }
   final n = p.players.length;
   if (!board.playerCounts.contains(n)) {
