@@ -72,6 +72,10 @@ void main() {
     'prestige-3': r'C COE-WAR \$3$',
     'prestige-4': r'C COE-WAR \$4$',
     'favour-tiles': r'F DA\[[\s\S]*F DC\[[\s\S]*F AS\[',
+    'favour-two-tiles':
+        r'^1\. 1: F DA\[A3s,EXg\]\n2\. 2:\n3\. 3:\n4\. 1: F DC\[A3s,EXg\]$',
+    'displace-supply-then-board':
+        r'Dm GOT-QUE\.1 -tt \(2: Rm GOS-QUE\.1 At GOS-QUE\.2 At GOS-QUE\.3<HAM-LUB\.1\)$',
     'bonus-develop-all': r'B DVs\[A\] B DVs\[B\] B DVs\[K\] B DVs\[L\]',
   };
   tokens.forEach((name, pattern) {
@@ -87,5 +91,44 @@ void main() {
           isTrue,
           reason: body);
     });
+  });
+
+  test('scenario favour-two-tiles: one seat buys two different tiles', () {
+    final rec = parseRecord(
+        File('test/scenarios/favour-two-tiles.htn').readAsStringSync());
+    final buys = [
+      for (final t in rec.turns)
+        for (final it in t.items)
+          if (it is Favour) (t.seat, it.tile)
+    ];
+    expect(buys, [(1, 'DA'), (1, 'DC')]);
+    expect(rec.turns.map((t) => t.seat), [1, 2, 3, 1]);
+    // The position after turn 4, as the reference engine produced it, keeps
+    // both tiles under seat 1 and survives a round trip.
+    const pos = 'HT-BASE-3@1 EF 5:2 a0+0p0w0s0 - - - - - - '
+        '1:10t3m:11111:0:0;2:10t3m:11111:0:0;3:10t3m:11111:0:0 '
+        '1=A3s*,EXg*,A3s*,EXg*;2=-;3=- BRE-OSN=EXg,GOS-HIL=M3g,LUN-PER=APg '
+        'A32,A42,AP3,DV2,EX2,M31 AS|1=DA,DC;2=-;3=- - p';
+    final p = Position.decode(pos);
+    expect(p.favourOwned[1], ['DA', 'DC']);
+    expect(p.favourOwned[2], isEmpty);
+    expect(p.encode(), pos);
+    expect(validatePosition(p, registry), isEmpty);
+  });
+
+  test('scenario displace-supply-then-board: one response, two sources', () {
+    final rec = parseRecord(
+        File('test/scenarios/displace-supply-then-board.htn')
+            .readAsStringSync());
+    final items = rec.turns.single.items;
+    expect(items.whereType<Move>(), isEmpty); // no Move action is spent
+    final r = items.whereType<Response>().single;
+    expect(r.seat, 2);
+    expect(r.steps.map((s) => s.kind), ['R', 'A', 'A']);
+    expect(r.steps[0].piece, 'm');
+    expect(r.steps[1].from, isNull); // last supply piece: no source written
+    expect(r.steps[2].from, 'HAM-LUB.1'); // then a named route space
+    expect(r.steps[1].space, 'GOS-QUE.2');
+    expect(r.steps[2].space, 'GOS-QUE.3');
   });
 }

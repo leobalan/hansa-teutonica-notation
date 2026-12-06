@@ -44,9 +44,9 @@ Wales-or-Scotland. Page numbers are mostly missing and need to be added from the
 
 * **Coverage of rare tokens.** The AI never plays Move swaps (`<>`), `+DP`, `+PW`, `+M2` swaps,
   `B M3`, favour tiles DA/DC/AS, prestige 3/4 or `B A3s`/`DV` with abilities other than P, so the
-  self-play corpus never reached them. They are now covered by 12 hand-built scenarios run against the
+  self-play corpus never reached them. They are now covered by 14 hand-built scenarios run against the
   reference engine (not part of this repository): the engine performs the move, it is converted to HTN, parsed, replayed on a fresh engine and the final state compared.
-  All 12 pass. Canonical outputs are in `test/scenarios/` and have golden tests. The scenarios found
+  All 14 pass. Canonical outputs are in `test/scenarios/` and have golden tests. The scenarios found
   one notation bug (parser rejected `<SRC` in `+PW`/`+P2` args), now fixed. Not covered:
   * `+PW`/`+P2` with a board-sourced piece (`<SRC`): freed route pieces always refill the stock, so
     the engine's board fallback cannot be reached in a legal position. Parser and writer are
@@ -69,7 +69,7 @@ Wales-or-Scotland. Page numbers are mostly missing and need to be added from the
 ## 5. How the notation was checked
 
 Records were checked against a separate, unpublished rules engine: AI self-play across all 24 board x
-player-count x module combinations, 12 hand-built scenarios for rare moves, and one real game rebuilt
+player-count x module combinations, 14 hand-built scenarios for rare moves, and one real game rebuilt
 from its stored log. Each record was written as HTN, parsed, and replayed from the text alone to the
 same state. That tooling is kept outside this repository.
 

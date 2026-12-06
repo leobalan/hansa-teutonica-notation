@@ -19,5 +19,6 @@ First draft of the notation.
 - Fixed all non-canonical route ids in SPEC, README and docs; `test/docs_examples_test.dart` validates
   every example in the prose.
 - Parser accepts `<SRC` in `+PW`/`+P2` placements.
-- 12 hand-built engine scenarios for swaps, `+DP`, `+PW`, `+M2` swap, `B M3`,
+- 14 hand-built engine scenarios for swaps, `+DP`, `+PW`, `+M2` swap, `B M3`,
   prestige 3/4, favour tiles and Develop markers; goldens in `test/scenarios/`.
+- Scenario goldens `favour-two-tiles` (one seat buys two favour tiles on separate turns) and `displace-supply-then-board` (a displacement response that switches from personal supply to a board-sourced extra piece), with pinned-token tests (#4).
