@@ -112,7 +112,7 @@ MUST NOT appear twice. Unknown tags MUST be preserved by writers and ignored by 
 | `Modules` | yes | `-`, or `MC`, `EF`, `MC+EF` (Mission Cards, Emperor's Favour) |
 | `Ruleset` | no | rules edition; the reference corpus uses `HTBB-1` (the rules as the reference engine implements them) |
 | `StartSeat` | no (default 1) | seat that takes turn 1 |
-| `Markers` | yes | the starting gold markers: `ROUTE=KINDg` entries, space separated, sorted |
+| `Markers` | yes | the starting gold markers: `ROUTE=KINDg` entries, space separated, sorted; standard setup holds exactly one each of `EXg`, `APg` and `M3g`, in any arrangement over the three tavern routes (the validator checks this) |
 | `Missions` | with MC | `seat=Mn` entries (card `n`), sorted by seat |
 | `Favours` | with EF | the initial display, in display order, one tile per seat |
 | `Event`, `Site`, `Date`, `Seat1`..`Seat5`, `Colours`, `Clock`, `Result` | no | free text; names, colours, time controls, result |
