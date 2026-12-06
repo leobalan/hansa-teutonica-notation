@@ -72,6 +72,7 @@ void main() {
     'prestige-3': r'C COE-WAR \$3$',
     'prestige-4': r'C COE-WAR \$4$',
     'favour-tiles': r'F DA\[[\s\S]*F DC\[[\s\S]*F AS\[',
+    'income-favour': r'^2\. 2: I3t \(1: ITt\)$',
     'bonus-develop-all': r'B DVs\[A\] B DVs\[B\] B DVs\[K\] B DVs\[L\]',
   };
   tokens.forEach((name, pattern) {

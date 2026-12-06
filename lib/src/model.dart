@@ -194,7 +194,9 @@ class Favour extends Item {
 
 /// One step in a displaced player's response.
 class RespStep {
-  /// `R` (displaced piece), `A` (additional piece) or `-` (decline the rest).
+  /// `R` (displaced piece), `A` (additional piece), `-` (decline the rest) or
+  /// `I` (Income favour: the holder of tile `IT` takes a trader or merchant,
+  /// [piece] `t`/`m`, or declines, [piece] null).
   final String kind;
   final String? piece;
   final String? space;
@@ -204,11 +206,14 @@ class RespStep {
   const RespStep(this.kind, this.piece, this.space, this.from);
 }
 
-/// `(2: Rt A-B.1 At A-B.2)`.
+/// `(2: Rt A-B.1 At A-B.2)`, or `(2: ITt)` after an Income.
 class Response extends Item {
   final int seat;
   final List<RespStep> steps;
   Response(this.seat, this.steps);
+
+  /// True for the Income favour response `(s: ITt)`, `(s: ITm)`, `(s: IT-)`.
+  bool get isIncomeFavour => steps.isNotEmpty && steps.first.kind == 'I';
 }
 
 /// `*GOS-HIL`: place a drawn bonus marker at the end of a turn.

@@ -101,6 +101,7 @@ String _item(Item it) {
         for (final s in it.steps)
           switch (s.kind) {
             'R' => 'R${s.piece} ${s.space}',
+            'I' => 'IT${s.piece ?? '-'}',
             'A' =>
               'A${s.piece} ${s.space}${s.from != null ? '<${s.from}' : ''}',
             _ => 'A-',

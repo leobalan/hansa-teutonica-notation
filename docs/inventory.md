@@ -19,6 +19,7 @@ omitted (see column "derived, not written").
 |---|---|---|---|---|---|
 | 1 | Start of each action | active | one of: Income, Place, Displace, Move, Create route (plus bonus-marker use and, with EF, Acquire Favour); or stop early | the first character of the next token (`I P D M C B F`); stopping early is just the next turn header | number of actions allowed (from ability levels, +bonus actions) |
 | 2 | Income | active | how many traders and merchants to take, up to the Bank limit and what is left in general stock | `I3t`, `I2t1m`, `I` (nothing available) | the limit |
+| 2a | Income by another seat, with the Income favour tile (EF) | **holder of `IT`** | take one trader, take one merchant, or decline | `I3t (2: ITt)`, `(2: ITm)`, `(2: IT-)` right after the `I...` token | which seat is asked (the holder) |
 | 3 | Place | active | piece type (trader/merchant) and any free space the rules allow | `Pt HAM-LUB.2`, `Pm ...` | legality (adjacent-city and country-permission rules) |
 | 4 | Displace | active | an occupied opposing space, the replacement piece type, and which of own pieces pay the extra cost (1, or 2 when a merchant is displaced) | `Dt HAM-LUB.2 -t`, `Dm ... -tm` | the amount of the cost |
 | 5 | Displacement response | **displaced seat** | where to put the displaced piece (mandatory); then 0-2 extra pieces (type, space, and a source when no stock is left); or decline the extras | `( s: Rt SPACE At SPACE[<SPACE] A- )` | how many extras are owed; source when it is stock or personal supply |

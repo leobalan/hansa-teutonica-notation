@@ -385,7 +385,7 @@ class _Parser {
   }
 
   static final _respStepRe = RegExp(
-      '(?:R([tm]) +($spacePat))|(?:A([tm]) +($spacePat)(?:<($spacePat))?)|(A-)');
+      '(?:R([tm]) +($spacePat))|(?:A([tm]) +($spacePat)(?:<($spacePat))?)|(A-)|(?:IT([tm-]))');
 
   Item parseResponse() {
     final open = p;
@@ -403,8 +403,12 @@ class _Parser {
       }
       final r = match(_respStepRe);
       if (r == null)
-        fail('expected "Rt SPACE", "At SPACE[<SPACE]", "A-" or ")"');
-      if (r.group(6) != null) {
+        fail(
+            'expected "Rt SPACE", "At SPACE[<SPACE]", "A-", "ITt", "ITm", "IT-" or ")"');
+      if (r.group(7) != null) {
+        final c = r.group(7)!;
+        steps.add(RespStep('I', c == '-' ? null : c, null, null));
+      } else if (r.group(6) != null) {
         steps.add(const RespStep('-', null, null, null));
       } else if (r.group(1) != null) {
         steps.add(RespStep('R', r.group(1), r.group(2), null));
@@ -412,6 +416,10 @@ class _Parser {
         steps.add(RespStep('A', r.group(3), r.group(4), r.group(5)));
       }
       p = r.end;
+    }
+    if (steps.any((x) => x.kind == 'I') && steps.length != 1) {
+      fail('an Income favour response has exactly one step: ITt, ITm or IT-',
+          open);
     }
     return Response(int.parse(m.group(1)!), steps);
   }

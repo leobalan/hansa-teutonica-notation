@@ -148,6 +148,7 @@ appended to an item. Both are discarded by the canonical form (the commentary va
 | `Pt SPACE`, `Pm SPACE` | **Place** a trader/merchant from supply onto an empty space | |
 | `Dt SPACE -p` | **Displace**: put own piece (`t`/`m`) on an opposing piece's space, paying `p` (`t`, `tm`...) from supply as extra cost | the displaced piece's owner answers next, see Response |
 | `( s: ... )` | **Response** by seat `s` (never the active seat) right after a `D` | steps below |
+| `( s: ITt )`, `( s: ITm )`, `( s: IT- )` | **Income favour response** by seat `s`, the holder of the Income favour tile (`IT`), right after another seat's `I...` | see below |
 | `M STEP STEP...` | **Move** own pieces; one action | `FROM>TO` moves a piece to an empty space, `FROM<>TO` swaps two pieces |
 | `C ROUTE [reward] [=KIND] [+PERM]` | **Create trade route**: cash in a route fully occupied by the active seat | reward, draw and permanent in this order |
 | `B MARKER[args]` | **Use a held bonus marker** | see below |
@@ -175,7 +176,20 @@ lifts an opposing piece from space `S`, `+S<O` puts down a held piece on `S` (it
 Response steps: `Rp SPACE` places the displaced piece (mandatory, so it is always present once
 the engine asked for it - even when it was forced); `Ap SPACE[<SRC]` places an additional piece
 (optionally lifted from `SRC` when no stock remains); `A-` declines the remaining additional
-placements. Everything derivable is omitted: how many extras are owed, whether a piece came from
+placements.
+
+Income favour (EF only): when another seat takes Income, the holder of the Income favour tile `IT` MAY
+take one extra trader or merchant, or decline. This is a choice the Income token cannot imply, so it is
+written inside the Income action, directly after the `I...` token, as a response group with a single
+step: `ITt` takes a trader, `ITm` a merchant, `IT-` declines. For example `2. 2: I3t (1: ITt)`: seat 2
+takes three traders and seat 1, holding `IT`, takes a trader. The group reuses the response syntax
+because it is the same thing: another seat answering the active seat's action. The step names are
+distinct from `R`/`A`, so the two kinds of group cannot be confused. Rules: the group is allowed only
+with module EF, only for a seat that bought `IT` on an earlier turn (`F IT[...]`), never for the active
+seat, and only directly after an `I...` that took something; if several seats ever held the tile their
+groups follow in turn order after the active seat. Following the principle "every choice is written", a
+holder's group is written every time, including `IT-`; a validator warns when it is missing (the choice
+cannot be inferred). The stock effect (the piece comes from general stock) is derived, not written. Everything derivable is omitted: how many extras are owed, whether a piece came from
 stock or personal supply.
 
 #### 3.3.1 What every choice looks like
