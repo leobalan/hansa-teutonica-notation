@@ -21,3 +21,5 @@ First draft of the notation.
 - Parser accepts `<SRC` in `+PW`/`+P2` placements.
 - 12 hand-built engine scenarios for swaps, `+DP`, `+PW`, `+M2` swap, `B M3`,
   prestige 3/4, favour tiles and Develop markers; goldens in `test/scenarios/`.
+- SPEC §3.3: an office claim always targets the leftmost vacant office, no skipping; inventory rules
+  question 6 (bare `C ROUTE`) marked resolved (#5).

@@ -157,8 +157,9 @@ appended to an item. Both are discarded by the canonical form (the commentary va
 Route rewards: `>CITY` the leftmost vacant office of that end city; `>>CITY:p:c` an extra office in
 that end city using piece `p` and an Additional Post marker of colour `c`; `^X@CITY` take the ability
 upgrade tile for ability `X` in that end city; `$N` take prestige level `N` (prestige city only). The
-**office slot is not written**: it is always the leftmost vacant one the player's privilege allows
-(engine rule). The base office of `>>` is the leftmost occupied one. `=KIND` is the silver marker
+**office slot is not written**: it is always the leftmost vacant office of that city, with no
+skipping. If the player cannot use that office (privilege too low, or the wrong piece type), they
+cannot take an office in that city at all; a later vacant office is never a substitute. The base office of `>>` is the leftmost occupied one. `=KIND` is the silver marker
 drawn from the hidden pile because the route carried a marker; the marker claimed from the board is
 visible in the position and is not repeated.
 
