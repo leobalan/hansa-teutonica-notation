@@ -189,7 +189,13 @@ with module EF, only for a seat that bought `IT` on an earlier turn (`F IT[...]`
 seat, and only directly after an `I...` that took something; if several seats ever held the tile their
 groups follow in turn order after the active seat. Following the principle "every choice is written", a
 holder's group is written every time, including `IT-`; a validator warns when it is missing (the choice
-cannot be inferred). The stock effect (the piece comes from general stock) is derived, not written. Everything derivable is omitted: how many extras are owed, whether a piece came from
+cannot be inferred). The stock effect (the piece comes from general stock) is derived, not written.
+Favour tiles are unique: a validator rejects a second `F` for a tile that a seat already holds, and the
+first buyer remains its holder.
+
+A record with a missing Income favour response (a validator warning, not an error, so that records made
+before this token still load) is **incomplete**: it cannot be replayed to an exact position unless the
+missing choice is supplied from elsewhere. A reader MUST NOT silently treat a missing response as `IT-`. Everything derivable is omitted: how many extras are owed, whether a piece came from
 stock or personal supply.
 
 #### 3.3.1 What every choice looks like

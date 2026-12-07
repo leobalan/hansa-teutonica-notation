@@ -22,3 +22,4 @@ First draft of the notation.
 - 12 hand-built engine scenarios for swaps, `+DP`, `+PW`, `+M2` swap, `B M3`,
   prestige 3/4, favour tiles and Develop markers; goldens in `test/scenarios/`.
 - Income favour: new response step inside the Income action, `( s: ITt )`, `( s: ITm )` or `( s: IT- )`, for the holder of the `IT` tile; grammar, parser, writer, validator, inventory, scenario golden `income-favour` and tests (#1).
+- Validator rejects a second purchase of a favour tile that is already held (the first buyer stays the holder); SPEC: a record with a missing `IT` response cannot be replayed exactly and must not be read as `IT-` (#1).

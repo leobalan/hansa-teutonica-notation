@@ -58,6 +58,21 @@ void main() {
           contains(contains('does not hold')));
     });
 
+    test('a tile is unique: a second purchase is rejected, holder unchanged',
+        () {
+      const both = '$buy\n2. 2: F IT[A3s,EXg]\n3. 3: I3t (2: ITm)';
+      expect(errors(both), contains(contains('IT is already held by seat 1')));
+      expect(errors(both), contains(contains('seat 2 does not hold')));
+      // The first buyer still answers; the same seat cannot buy it again.
+      expect(errors('$buy\n2. 2: F IT[A3s,EXg]\n3. 3: I3t (1: ITm)'),
+          [contains('already held')]);
+      expect(errors('$buy\n2. 2: I\n3. 3: I\n4. 1: F IT[A3s,EXg]'),
+          [contains('already held')]);
+      // Not only IT: every tile.
+      expect(errors('1. 1: F DC[A3s,EXg]\n2. 2: F DC[A3s,EXg]'),
+          [contains('DC is already held')]);
+    });
+
     test('only with module EF', () {
       expect(errors('1. 1: I3t (2: ITt)', modules: '-'),
           contains(contains('requires module EF')));

@@ -247,7 +247,14 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
               it.markers[0].compareTo(it.markers[1]) > 0) {
             warn('favour markers should be sorted (canonical form)', l, c);
           }
-          favourHolder[it.tile] = t.seat;
+          // Each tile exists once: a second purchase is an error and the
+          // original holder stays.
+          final held = favourHolder[it.tile];
+          if (held != null) {
+            err('favour tile ${it.tile} is already held by seat $held', l, c);
+          } else {
+            favourHolder[it.tile] = t.seat;
+          }
         case Bonus():
           final kind = it.marker.substring(0, 2);
           for (final a in it.args) {
