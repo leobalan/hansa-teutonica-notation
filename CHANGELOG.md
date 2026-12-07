@@ -21,4 +21,8 @@ First draft of the notation.
 - Parser accepts `<SRC` in `+PW`/`+P2` placements.
 - 12 hand-built engine scenarios for swaps, `+DP`, `+PW`, `+M2` swap, `B M3`,
   prestige 3/4, favour tiles and Develop markers; goldens in `test/scenarios/`.
+- SPEC §3.3: an office claim always targets the leftmost vacant office, no skipping; inventory rules
+  question 6 (bare `C ROUTE`) marked resolved (#5).
+- Validator: `Markers` must hold exactly one each of `EXg`, `APg`, `M3g` (any arrangement); the East merchant-only test used three `EXg` and now uses a valid trio (#7).
+- Validator rejects a missing or unknown `BoardVersion` and a missing `Modules` (`-` stays valid); `BoardRegistry` holds several versions per board id and `resolve(id, version)` picks the exact pair for records and HTN-POS; regression test with a second board version built at run time (#2).
 - HTN-POS field 8: each additional office now carries an origin letter, `x` (Additional Post, placed left) or `g` (Green City marker, placed right), so left-to-right order and city control follow from the position alone (SPEC 4.2); `Position.officeLine`/`controller`; standalone green-city round-trip test (#3).

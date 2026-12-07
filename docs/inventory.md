@@ -24,7 +24,7 @@ omitted (see column "derived, not written").
 | 5 | Displacement response | **displaced seat** | where to put the displaced piece (mandatory); then 0-2 extra pieces (type, space, and a source when no stock is left); or decline the extras | `( s: Rt SPACE At SPACE[<SPACE] A- )` | how many extras are owed; source when it is stock or personal supply |
 | 6 | Move | active | a sequence of 1..N single-piece moves (N from Book of Knowledge) or two-piece swaps; stopping early is allowed | `M FROM>TO FROM>TO`, `<>` for a swap | N, legality of each step |
 | 7 | Create route | active | which complete own route to cash in, and the reward (see 8) | `C HAM-LUB` + reward | which pieces go back to supply |
-| 8 | Route reward | active | an office in one of the two end cities (leftmost free office, privilege permitting), or an ability upgrade tile in an end city, or a prestige level (prestige city), or - with an Additional Post marker - an extra office | `>HAM`, `^A@GOT`, `$2`, `>>HAM:t:s` | which office slot (always the leftmost vacant one) |
+| 8 | Route reward | active | an office in one of the two end cities (always the leftmost vacant office; no skipping), or an ability upgrade tile in an end city, or a prestige level (prestige city), or - with an Additional Post marker - an extra office | `>HAM`, `^A@GOT`, `$2`, `>>HAM:t:s` | which office slot (always the leftmost vacant one) |
 | 9 | Route has a bonus marker lying on it | none (hidden draw) | the claimed marker goes to the player; a silver marker is drawn from the hidden pile | `=A3` (kind of the drawn silver marker) | the claimed marker's kind (it is on the board in the position) |
 | 10 | Eastern/Britannia route with a permanent marker | active | use it or let it go | `+M2[...]` (use) / no token (decline) | - |
 | 11 | Permanent marker sub-choices | active | M2: up to 2 moves, own pieces allowed; P2: where to put 2 freed pieces and which types; GC: which green city and piece; PW: 2 pieces into Wales/Scotland; DP: none | args in `[...]` | - |
@@ -92,9 +92,9 @@ Rulebook page numbers to be filled in by the maintainer.
 5. **Mission Cards exist only on the base boards** in the engine (they name base-board cities). The
    rulebook p.10 may allow them with expansions; unresolved. HTN allows `MC` on any board but the
    validator warns off the base boards.
-6. **A bare route action** (`C ROUTE` with no reward) is accepted by the engine although the UI
-   rejects it. HTN allows it (it is a legal transcript of what the engine did); revisit if the rulebook
-   forbids passing on the reward.
+6. **A bare route action** (`C ROUTE` with no reward) - **resolved.** The rulebook lets a player
+   complete the route without taking the office, ability upgrade or special prestige reward; route
+   scoring and any marker are handled as usual. HTN allows bare `C ROUTE`.
 7. **Additional-office numbering on green cities** - **resolved by a format change.** An Additional Post
    office goes to the *left* of the others, while Establish-Green-City-Post (`GC`) adds to the *right*,
    and the rightmost office breaks control ties. HTN-POS field 8 still numbers additional offices

@@ -73,8 +73,11 @@ GameRecord wrap(String boardId, String turns) {
           ? l.replaceFirst(RegExp(r'^\d+'), '${++n}')
           : l)
       .join('\n');
-  final markers =
-      ([...board.startMarkerRoutes]..sort()).map((r) => '$r=EXg').join(' ');
+  const kinds = ['EXg', 'APg', 'M3g'];
+  final markers = ([...board.startMarkerRoutes]..sort())
+      .indexed
+      .map((e) => '${e.$2}=${kinds[e.$1]}')
+      .join(' ');
   return parseRecord(
       '[Spec "0.1.0-draft"]\n[Board "$boardId"]\n[BoardVersion "${board.version}"]\n'
       '[Players "$players"]\n[Modules "MC+EF"]\n[StartSeat "$startSeat"]\n[Markers "$markers"]\n\n$renumbered\n');

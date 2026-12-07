@@ -55,10 +55,39 @@ void main() {
   test('trader on a merchant-only space (East)', () {
     final h = hdr.replaceFirst('HT-BASE-3', 'HT-EAST').replaceFirst(
         RegExp(r'\[Markers.*\]'),
-        '[Markers "BRA-TAN=EXg KUL-STT=EXg ALL-BRN=EXg"]');
+        '[Markers "BRA-TAN=EXg KUL-STT=APg ALL-BRN=M3g"]');
     expect(errors('1. 2: Pt DAN-MAL.4', header: h),
         contains(contains('merchant')));
     expect(errors('1. 2: Pm DAN-MAL.4', header: h), isEmpty);
+  });
+
+  test('Markers must hold one each of EXg, APg and M3g, in any order', () {
+    const routes = ['BRE-OSN', 'GOS-HIL', 'LUN-PER'];
+    const kinds = ['EXg', 'APg', 'M3g'];
+    final perms = [
+      for (final a in kinds)
+        for (final b in kinds)
+          for (final c in kinds)
+            if ({a, b, c}.length == 3) [a, b, c]
+    ];
+    expect(perms, hasLength(6));
+    String h(List<String> k) => hdr.replaceFirst(
+        RegExp(r'\[Markers.*\]'),
+        '[Markers "${[
+          for (var i = 0; i < 3; i++) '${routes[i]}=${k[i]}'
+        ].join(' ')}"]');
+    for (final p in perms) {
+      expect(errors('', header: h(p)), isEmpty, reason: p.join(' '));
+    }
+    for (final bad in [
+      ['EXg', 'EXg', 'M3g'],
+      ['APg', 'APg', 'APg'],
+      ['EXg', 'APg', 'DVg'],
+      ['EXg', 'APg', 'A3g'],
+    ]) {
+      expect(errors('', header: h(bad)), contains(contains('exactly one')),
+          reason: bad.join(' '));
+    }
   });
 
   test('reward city must be an end of the route', () {
