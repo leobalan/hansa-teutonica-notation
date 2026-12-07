@@ -68,7 +68,52 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
       modSet.add(m);
     }
   }
-  final startSeat = int.tryParse(r.header('StartSeat') ?? '1') ?? 0;
+  // A [Position] header replaces the standard setup.
+  Position? start;
+  if (r.header('Position') != null) {
+    try {
+      start = r.startPosition;
+    } on PosException catch (e) {
+      err('[Position] $e');
+      return out;
+    }
+  }
+  if (start != null) {
+    for (final d in validatePosition(start, registry)) {
+      err('[Position] ${d.message}');
+    }
+    if (start.board != boardId) {
+      err('[Position] is on ${start.board} but [Board] is $boardId');
+    }
+    if (bv != null && int.tryParse(bv) != start.boardVersion) {
+      err('[Position] has board version ${start.boardVersion} '
+          'but [BoardVersion] is $bv');
+    }
+    if (start.players.length != players) {
+      err('[Position] has ${start.players.length} players '
+          'but [Players] is $players');
+    }
+    final posModules = start.modules.toSet();
+    if (posModules.length != modSet.length || !posModules.containsAll(modSet)) {
+      err('[Position] modules do not match [Modules]');
+    }
+    if (start.pending != '-') {
+      err('[Position] must be between actions (pending field "-"): movetext '
+          'cannot continue a half-finished action');
+    }
+    if (start.over || start.seat == 0) {
+      err('[Position] is a finished game; no record can start from it');
+      return out;
+    }
+    for (final tag in const ['StartSeat', 'Markers', 'Missions', 'Favours']) {
+      if (r.header(tag) != null) {
+        err('[$tag] must be omitted with [Position]: the position holds it');
+      }
+    }
+  }
+  final startSeat =
+      start?.seat ?? int.tryParse(r.header('StartSeat') ?? '1') ?? 0;
+  final startTurn = start?.turn ?? 1;
   if (startSeat < 1 || startSeat > players) err('StartSeat out of range');
   for (var i = 1; i <= 5; i++) {
     if (r.header('Seat$i') != null && i > players)
@@ -76,7 +121,9 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
   }
 
   final markers = r.header('Markers');
-  if (markers == null) {
+  if (start != null) {
+    // Marker, mission and favour state come from the position.
+  } else if (markers == null) {
     err('missing [Markers] header (starting gold markers)');
   } else {
     final seen = <String>{};
@@ -100,7 +147,7 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
   if (r.header('Missions') != null && !modSet.contains('MC')) {
     err('[Missions] requires module MC');
   }
-  if (modSet.contains('MC') && r.header('Missions') == null) {
+  if (start == null && modSet.contains('MC') && r.header('Missions') == null) {
     warn('module MC is on but there is no [Missions] header');
   }
   if (r.header('Favours') != null) {
@@ -111,7 +158,7 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
     for (final t in tiles) {
       if (!favourTiles.contains(t)) err('unknown favour tile "$t"');
     }
-  } else if (modSet.contains('EF')) {
+  } else if (start == null && modSet.contains('EF')) {
     warn('module EF is on but there is no [Favours] header');
   }
   if (modSet.contains('MC') &&
@@ -182,7 +229,7 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
     }
   }
 
-  var expectedTurn = 1;
+  var expectedTurn = startTurn;
   for (final t in r.turns) {
     if (t.number != expectedTurn) {
       err('turn number ${t.number} out of sequence (expected $expectedTurn)',
@@ -192,16 +239,21 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
     if (t.seat < 1 || t.seat > players) {
       err('seat ${t.seat} out of range for $players players', t.line, t.col);
     } else if (startSeat >= 1 && startSeat <= players) {
-      final exp = (startSeat - 1 + (t.number - 1)) % players + 1;
+      final exp = (startSeat - 1 + (t.number - startTurn)) % players + 1;
       if (t.seat != exp) {
         err(
             'turn ${t.number} is seat ${t.seat}, expected seat $exp '
-            '(seats rotate from StartSeat)',
+            '(seats rotate from ${start == null ? 'StartSeat' : '[Position]'})',
             t.line,
             t.col);
       }
     }
-    var draws = 0, placed = 0;
+    // Markers already drawn and waiting in the starting position may be
+    // placed at the end of its turn.
+    var draws = start != null && t.number == start.turn
+            ? start.queue.where((q) => q.startsWith('${t.seat}:')).length
+            : 0,
+        placed = 0;
     Item? prev;
     for (final it in t.items) {
       final l = it.line, c = it.col;
