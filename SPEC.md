@@ -76,7 +76,10 @@ the awards), `endCities` (completed cities that end the game), `startMarkerRoute
   privilege, `P2` place two, `GC` establish a green-city post, `PW` place two in Wales or Scotland.
 
 A board id plus `BoardVersion` pins every code in a record. Editing a published board file MUST
-bump `version`; old versions stay available (section 5).
+bump `version`; old versions stay available. A validator resolves the exact `(Board, BoardVersion)`
+pair of a record, or of the `ID@VERSION` field of an HTN-POS position, and MUST reject a missing or
+unknown version; it never falls back to a newer revision. Several versions of one board id can be
+installed side by side.
 
 ## 3. Record format
 
@@ -109,10 +112,10 @@ MUST NOT appear twice. Unknown tags MUST be preserved by writers and ignored by 
 | `Board` | yes | board id (section 2) |
 | `BoardVersion` | yes | board file version the record was written against |
 | `Players` | yes | number of seats, 3-5 |
-| `Modules` | yes | `-`, or `MC`, `EF`, `MC+EF` (Mission Cards, Emperor's Favour) |
+| `Modules` | yes | `-` for none, or `MC`, `EF`, `MC+EF` (Mission Cards, Emperor's Favour); the tag may not be omitted |
 | `Ruleset` | no | rules edition; the reference corpus uses `HTBB-1` (the rules as the reference engine implements them) |
 | `StartSeat` | no (default 1) | seat that takes turn 1 |
-| `Markers` | yes, unless `Position` | the starting gold markers: `ROUTE=KINDg` entries, space separated, sorted |
+| `Markers` | yes, unless `Position` | the starting gold markers: `ROUTE=KINDg` entries, space separated, sorted; standard setup holds exactly one each of `EXg`, `APg` and `M3g`, in any arrangement over the three tavern routes (the validator checks this) |
 | `Missions` | with MC | `seat=Mn` entries (card `n`), sorted by seat |
 | `Favours` | with EF | the initial display, in display order, one tile per seat |
 | `Position` | no | an HTN-POS string (section 4) the record starts from, instead of the standard setup (3.5) |
@@ -149,6 +152,7 @@ appended to an item. Both are discarded by the canonical form (the commentary va
 | `Pt SPACE`, `Pm SPACE` | **Place** a trader/merchant from supply onto an empty space | |
 | `Dt SPACE -p` | **Displace**: put own piece (`t`/`m`) on an opposing piece's space, paying `p` (`t`, `tm`...) from supply as extra cost | the displaced piece's owner answers next, see Response |
 | `( s: ... )` | **Response** by seat `s` (never the active seat) right after a `D` | steps below |
+| `( s: ITt )`, `( s: ITm )`, `( s: IT- )` | **Income favour response** by seat `s`, the holder of the Income favour tile (`IT`), right after another seat's `I...` | see below |
 | `M STEP STEP...` | **Move** own pieces; one action | `FROM>TO` moves a piece to an empty space, `FROM<>TO` swaps two pieces |
 | `C ROUTE [reward] [=KIND] [+PERM]` | **Create trade route**: cash in a route fully occupied by the active seat | reward, draw and permanent in this order |
 | `B MARKER[args]` | **Use a held bonus marker** | see below |
@@ -158,8 +162,9 @@ appended to an item. Both are discarded by the canonical form (the commentary va
 Route rewards: `>CITY` the leftmost vacant office of that end city; `>>CITY:p:c` an extra office in
 that end city using piece `p` and an Additional Post marker of colour `c`; `^X@CITY` take the ability
 upgrade tile for ability `X` in that end city; `$N` take prestige level `N` (prestige city only). The
-**office slot is not written**: it is always the leftmost vacant one the player's privilege allows
-(engine rule). The base office of `>>` is the leftmost occupied one. `=KIND` is the silver marker
+**office slot is not written**: it is always the leftmost vacant office of that city, with no
+skipping. If the player cannot use that office (privilege too low, or the wrong piece type), they
+cannot take an office in that city at all; a later vacant office is never a substitute. The base office of `>>` is the leftmost occupied one. `=KIND` is the silver marker
 drawn from the hidden pile because the route carried a marker; the marker claimed from the board is
 visible in the position and is not repeated.
 
@@ -176,7 +181,28 @@ lifts an opposing piece from space `S`, `+S<O` puts down a held piece on `S` (it
 Response steps: `Rp SPACE` places the displaced piece (mandatory, so it is always present once
 the engine asked for it - even when it was forced); `Ap SPACE[<SRC]` places an additional piece
 (optionally lifted from `SRC` when no stock remains); `A-` declines the remaining additional
-placements. Everything derivable is omitted: how many extras are owed, whether a piece came from
+placements.
+
+Income favour (EF only): when another seat takes Income, the holder of the Income favour tile `IT` MAY
+take one extra trader or merchant, or decline. This is a choice the Income token cannot imply, so it is
+written inside the Income action, directly after the `I...` token, as a response group with a single
+step: `ITt` takes a trader, `ITm` a merchant, `IT-` declines. For example `2. 2: I3t (1: ITt)`: seat 2
+takes three traders and seat 1, holding `IT`, takes a trader. The group reuses the response syntax
+because it is the same thing: another seat answering the active seat's action. The step names are
+distinct from `R`/`A`, so the two kinds of group cannot be confused. Rules: the group is allowed only
+with module EF, only for a seat that bought `IT` on an earlier turn (`F IT[...]`), never for the active
+seat, and only directly after an `I...` that took something; if several seats ever held the tile their
+groups follow in turn order after the active seat. Following the principle "every choice is written", a
+holder's group is written every time, including `IT-`; a validator warns when it is missing (the choice
+cannot be inferred). The stock effect (the piece comes from general stock) is derived, not written.
+Favour tiles are unique: a validator rejects a second `F` for a tile that a seat already holds, and the
+first buyer remains its holder.
+
+A record with a missing Income favour response (a validator warning, not an error, so that records made
+before this token still load) is **incomplete**: it cannot be replayed to an exact position unless the
+missing choice is supplied from elsewhere. A reader MUST NOT silently treat a missing response as `IT-`.
+
+Everything derivable is omitted: how many extras are owed, whether a piece came from
 stock or personal supply.
 
 #### 3.3.1 What every choice looks like
@@ -247,7 +273,7 @@ per kind* is, because that is what a player can infer.)
 | 5 | pending sub-step | `-` or see 4.1 | `-` |
 | 6 | marker queue | `-` or `seat:KIND,...` drawn markers waiting to be placed (`??` if unknown) | `1:EX` |
 | 7 | spaces | `ROUTE=cells,...` one cell per space from `.1`; `.` empty, else `<seat><piece>`; routes with no pieces omitted | `HAM-LUB=2m1t` |
-| 8 | offices | `CITY=cells[+extras],...`; cells as above in office order, `+` then additional offices `<seat><piece>`, suffix `x` when made via marker | `HAM=1t+2mx` |
+| 8 | offices | `CITY=cells[+extras],...`; cells as above in office order, `+` then the additional offices in creation order (`a1`, `a2`...), each `<seat><piece><origin>`, see 4.2 | `HAM=1t+2mx` |
 | 9 | prestige | `-` or `level:seat,...` | `1:2` |
 | 10 | east-west | `-` or `rank:seat,...` | `-` |
 | 11 | players | `seat:<t>t<m>m:<A><P><B><K><L>:vp:postgameVp`, `;`-separated | `1:5t1m:11111:0:0;...` |
@@ -290,6 +316,26 @@ And in the middle of a Move (turn 32, seat 3 has picked up the piece on `GOS-QUE
 ```htn-pos
 HT-BASE-3@1 - 32:3 a1+0p0w0s0 M2.0@GOS-QUE.1 - ARN-DUI=1t1t,DOR-DUI=.2t,GOS-MAG=.2t,GOS-QUE=3t3t.1t,GOT-QUE=2t.1t,LUN-PER=1t1t1t DUI=3t,GOS=2t,HAL=3t,HAM=1t,HIL=3t,LUB=1t,OSN=3t - - 1:0t1m:12111:3:0;2:2t0m:31111:1:0;3:0t0m:31111:3:0 1=-;2=-;3=EXg BRE-OSN=APg,HAL-QUE=A3s,LUN-PER=M3g A31,A42,AP3,DV2,EX2,M31 -|1=-;2=-;3=- - p
 ```
+
+### 4.2 Additional offices and their order (field 8)
+
+Additional offices are written after `+` in creation order, and each one **must** carry an origin
+letter, because the origin decides which side of the city it was placed on:
+
+| Suffix | Origin | Placed |
+|---|---|---|
+| `x` | Additional Post marker (`>>` reward) | to the **left** of every office then in the city |
+| `g` | Green City permanent marker (`+GC`) | to the **right** of every office then in the city |
+
+The left-to-right order of a city is rebuilt by taking the base cells in board order and replaying the
+additional offices in creation order, putting each `x` office at the far left and each `g` office at the
+far right. `HAM=1t+2mx` is `[2m][1t]`; Belgard (green, no base offices) `BEL=+1mg,2tx` is `[2t][1m]`,
+the same line as `BEL=+2tx,1mg`. Control of a city is the seat with the most pieces in it; the seat whose
+piece sits in the **rightmost** office breaks a tie. A reader can therefore decide control from the
+position alone, without the game log. An additional office without an origin letter is invalid; `g` is
+valid only in a green city. The record needs no change: `>>CITY:p:c` is an Additional Post office and
+`+GC[CITY:p]` a Green City office, and the addresses `CITY#a1`... in a record stay in creation order.
+The reference package exposes this as `Position.officeLine` and `Position.controller`.
 
 Route ids inside a position obey the same rule as everywhere (alphabetical city codes); a decoder
 rejects `LUB-HAM`. `validatePosition` additionally checks that every route, space, city and office

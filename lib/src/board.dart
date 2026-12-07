@@ -204,33 +204,64 @@ class Board {
 }
 
 /// Loads boards from a directory of `HT-*.json` files plus `schema.json`.
+///
+/// Several versions of one board id may be installed side by side; a record
+/// or position resolves the exact `(Board, BoardVersion)` pair it names.
 class BoardRegistry {
-  final Map<String, Board> boards;
-  BoardRegistry._(this.boards);
+  final Map<String, Map<int, Board>> _byId;
+  BoardRegistry._(this._byId);
 
-  /// Loads and validates every board in [dir] (default `boards`).
-  factory BoardRegistry.load(String dir) {
+  /// Loads and validates every board in [dir] (default `boards`), plus the
+  /// boards in each of [extraDirs] (validated against the schema in [dir]).
+  /// Two files with the same id and version are an error.
+  factory BoardRegistry.load(String dir,
+      {Iterable<String> extraDirs = const []}) {
     final schemaFile = File('$dir/schema.json');
     final schema =
         jsonDecode(schemaFile.readAsStringSync()) as Map<String, Object?>;
-    final out = <String, Board>{};
-    final files = Directory(dir)
-        .listSync()
-        .whereType<File>()
-        .where((f) => RegExp(r'HT-[^/]*\.json$').hasMatch(f.path))
-        .toList()
-      ..sort((a, b) => a.path.compareTo(b.path));
-    for (final f in files) {
-      final json = jsonDecode(f.readAsStringSync()) as Map<String, Object?>;
-      try {
-        final b = Board.fromJson(json, schema);
-        out[b.id] = b;
-      } on FormatException catch (e) {
-        throw FormatException('${f.path}: ${e.message}');
+    final out = <String, Map<int, Board>>{};
+    for (final d in [dir, ...extraDirs]) {
+      final files = Directory(d)
+          .listSync()
+          .whereType<File>()
+          .where((f) => RegExp(r'HT-[^/]*\.json$').hasMatch(f.path))
+          .toList()
+        ..sort((a, b) => a.path.compareTo(b.path));
+      for (final f in files) {
+        final json = jsonDecode(f.readAsStringSync()) as Map<String, Object?>;
+        try {
+          final b = Board.fromJson(json, schema);
+          final versions = out.putIfAbsent(b.id, () => {});
+          if (versions.containsKey(b.version)) {
+            throw FormatException(
+                'duplicate board ${b.id} version ${b.version}');
+          }
+          versions[b.version] = b;
+        } on FormatException catch (e) {
+          throw FormatException('${f.path}: ${e.message}');
+        }
       }
     }
     return BoardRegistry._(out);
   }
 
-  Board? operator [](String id) => boards[id];
+  /// The newest installed version of each board id.
+  Map<String, Board> get boards =>
+      {for (final e in _byId.entries) e.key: e.value[versionsOf(e.key).last]!};
+
+  /// Every installed version of every board.
+  Iterable<Board> get allBoards => [for (final v in _byId.values) ...v.values];
+
+  /// Installed versions of [id], ascending (empty if the id is unknown).
+  List<int> versionsOf(String id) => (_byId[id]?.keys.toList() ?? [])..sort();
+
+  /// The newest installed version of [id]. Records and positions should use
+  /// [resolve], which needs the version they were written against.
+  Board? operator [](String id) {
+    final v = versionsOf(id);
+    return v.isEmpty ? null : _byId[id]![v.last];
+  }
+
+  /// The exact `(id, version)` board, or `null`.
+  Board? resolve(String id, int version) => _byId[id]?[version];
 }

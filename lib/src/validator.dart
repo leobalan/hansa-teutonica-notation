@@ -42,14 +42,21 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
     err('missing [Board] header');
     return out;
   }
-  final board = registry[boardId];
-  if (board == null) {
+  if (registry[boardId] == null) {
     err('unknown board "$boardId"');
     return out;
   }
-  final bv = r.header('BoardVersion');
-  if (bv != null && int.tryParse(bv) != board.version) {
-    err('BoardVersion $bv does not match the loaded board version ${board.version}');
+  final bvText = r.header('BoardVersion');
+  if (bvText == null) {
+    err('missing [BoardVersion] header');
+    return out;
+  }
+  final bv = int.tryParse(bvText);
+  final board = bv == null ? null : registry.resolve(boardId, bv);
+  if (board == null) {
+    err('unknown BoardVersion "$bvText" for $boardId (installed: '
+        '${registry.versionsOf(boardId).join(', ')})');
+    return out;
   }
   final players = int.tryParse(r.header('Players') ?? '');
   if (players == null) {
@@ -60,9 +67,10 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
     err('board $boardId does not support $players players '
         '(supports ${board.playerCounts.join(', ')})');
   }
-  final mods = r.header('Modules') ?? '-';
+  final mods = r.header('Modules');
+  if (mods == null) err('missing [Modules] header (use "-" for none)');
   final modSet = <String>{};
-  if (mods != '-') {
+  if (mods != null && mods != '-') {
     for (final m in mods.split('+')) {
       if (m != 'MC' && m != 'EF') err('unknown module "$m"');
       modSet.add(m);
@@ -85,7 +93,7 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
     if (start.board != boardId) {
       err('[Position] is on ${start.board} but [Board] is $boardId');
     }
-    if (bv != null && int.tryParse(bv) != start.boardVersion) {
+    if (bv != null && bv != start.boardVersion) {
       err('[Position] has board version ${start.boardVersion} '
           'but [BoardVersion] is $bv');
     }
@@ -142,6 +150,17 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
     }
     if (seen.length != board.startMarkerRoutes.length) {
       err('Markers: expected ${board.startMarkerRoutes.length} entries, found ${seen.length}');
+    }
+    // Standard setup: exactly one each of Exchange, Additional Post and
+    // Move Three, in any arrangement over the three tavern routes.
+    final kinds = [
+      for (final p in markers.split(' ').where((s) => s.isNotEmpty))
+        if (p.contains('=')) p.substring(p.indexOf('=') + 1)
+    ]..sort();
+    if (kinds.length == board.startMarkerRoutes.length &&
+        kinds.join(' ') != 'APg EXg M3g') {
+      err('Markers: standard setup uses exactly one each of EXg, APg and M3g '
+          '(found ${kinds.join(' ')})');
     }
   }
   if (r.header('Missions') != null && !modSet.contains('MC')) {
@@ -230,6 +249,12 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
   }
 
   var expectedTurn = startTurn;
+  // tile -> seat that holds it; a [Position] start may already hold tiles.
+  final favourHolder = <String, int>{
+    if (start != null)
+      for (final e in start.favourOwned.entries)
+        for (final tile in e.value) tile: e.key,
+  };
   for (final t in r.turns) {
     if (t.number != expectedTurn) {
       err('turn number ${t.number} out of sequence (expected $expectedTurn)',
@@ -255,13 +280,33 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
             : 0,
         placed = 0;
     Item? prev;
+    // Seats holding IT that still owe an Income favour response this turn.
+    var awaiting = <int>{};
+    void flushAwaiting(int l, int c) {
+      for (final h in awaiting) {
+        warn(
+            'seat $h holds the Income favour tile but no response '
+            '(ITt, ITm or IT-) follows the income',
+            l,
+            c);
+      }
+      awaiting = {};
+    }
+
     for (final it in t.items) {
       final l = it.line, c = it.col;
+      if (it is! Comment && !(it is Response && it.isIncomeFavour)) {
+        flushAwaiting(l, c);
+      }
       switch (it) {
         case Comment():
           continue;
         case Income():
           if (it.traders + it.merchants < 0) err('negative income', l, c);
+          if (it.traders + it.merchants > 0 && modSet.contains('EF')) {
+            final h = favourHolder['IT'];
+            if (h != null && h != t.seat) awaiting = {h};
+          }
         case Place():
           checkSpace(it.space, l, c, piece: it.piece);
         case Displace():
@@ -277,6 +322,14 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
           if (it.markers.length == 2 &&
               it.markers[0].compareTo(it.markers[1]) > 0) {
             warn('favour markers should be sorted (canonical form)', l, c);
+          }
+          // Each tile exists once: a second purchase is an error and the
+          // original holder stays.
+          final held = favourHolder[it.tile];
+          if (held != null) {
+            err('favour tile ${it.tile} is already held by seat $held', l, c);
+          } else {
+            favourHolder[it.tile] = t.seat;
           }
         case Bonus():
           final kind = it.marker.substring(0, 2);
@@ -300,7 +353,31 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
           }
           if (it.seat == t.seat)
             err('a seat cannot respond to its own displacement', l, c);
-          if (prev is! Displace && prev is! Response) {
+          if (it.isIncomeFavour) {
+            if (!modSet.contains('EF')) {
+              err('the Income favour response requires module EF', l, c);
+            } else if (favourHolder['IT'] != it.seat) {
+              err('seat ${it.seat} does not hold the Income favour tile (IT)',
+                  l, c);
+            }
+            if (prev is! Income && !(prev is Response && prev.isIncomeFavour)) {
+              err('an Income favour response must follow an income (I)', l, c);
+            } else if (!awaiting.remove(it.seat) &&
+                favourHolder['IT'] == it.seat &&
+                it.seat != t.seat) {
+              err('no Income favour response is due from seat ${it.seat} here',
+                  l, c);
+            }
+            // Several holders answer in turn order after the active seat.
+            int rank(int s) => (s - t.seat + players) % players;
+            for (final w in awaiting) {
+              if (rank(w) < rank(it.seat)) {
+                err('Income favour responses go in turn order (seat $w first)',
+                    l, c);
+              }
+            }
+          } else if (prev is! Displace && prev is! Response ||
+              (prev is Response && prev.isIncomeFavour)) {
             err('a response must follow a displacement (D)', l, c);
           }
           for (final s in it.steps) {
@@ -377,6 +454,7 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
       }
       prev = it;
     }
+    flushAwaiting(t.line, t.col);
     if (placed > draws) {
       err('turn ${t.number}: $placed marker placement(s) but only $draws draw(s)',
           t.line, t.col);
@@ -391,13 +469,15 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
 List<Diagnostic> validatePosition(Position p, BoardRegistry registry) {
   final out = <Diagnostic>[];
   void err(String m) => out.add(Diagnostic(Severity.error, m, 0, 0));
-  final board = registry[p.board];
-  if (board == null) {
+  if (registry[p.board] == null) {
     err('unknown board "${p.board}"');
     return out;
   }
-  if (p.boardVersion != board.version) {
-    err('board version ${p.boardVersion} does not match loaded ${board.version}');
+  final board = registry.resolve(p.board, p.boardVersion);
+  if (board == null) {
+    err('unknown board version ${p.boardVersion} for ${p.board} (installed: '
+        '${registry.versionsOf(p.board).join(', ')})');
+    return out;
   }
   final n = p.players.length;
   if (!board.playerCounts.contains(n)) {
@@ -433,6 +513,9 @@ List<Diagnostic> validatePosition(Position p, BoardRegistry registry) {
     final slot = e.key.substring(4);
     if (!slot.startsWith('a') && int.parse(slot) > c.offices.length) {
       err('office ${e.key}: ${c.name} has only ${c.offices.length} offices');
+    }
+    if (slot.startsWith('a') && e.value.viaGreen && !c.green) {
+      err('office ${e.key}: a Green City office needs a green city');
     }
     seat(e.value.seat, 'office ${e.key}');
   }

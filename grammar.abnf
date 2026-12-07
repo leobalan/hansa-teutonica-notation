@@ -82,4 +82,6 @@ response      = "(" seat ":" 1*( *BLANK resp-step ) *BLANK ")"
 resp-step     = "R" piece 1*BLANK space                   ; displaced piece
               / "A" piece 1*BLANK space [ "<" space ]     ; additional piece
               / "A-"                                      ; decline the rest
+              / "IT" ( piece / "-" )                      ; Income favour: take / decline
+                                                          ; (alone in the group, right after an income)
 marker-place  = "*" route

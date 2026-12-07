@@ -76,6 +76,7 @@ void main() {
         r'^1\. 1: F DA\[A3s,EXg\]\n2\. 2:\n3\. 3:\n4\. 1: F DC\[A3s,EXg\]$',
     'displace-supply-then-board':
         r'Dm GOT-QUE\.1 -tt \(2: Rm GOS-QUE\.1 At GOS-QUE\.2 At GOS-QUE\.3<HAM-LUB\.1\)$',
+    'income-favour': r'^2\. 2: I3t \(1: ITt\)$',
     'bonus-develop-all': r'B DVs\[A\] B DVs\[B\] B DVs\[K\] B DVs\[L\]',
   };
   tokens.forEach((name, pattern) {

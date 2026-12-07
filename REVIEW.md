@@ -53,6 +53,12 @@ Wales-or-Scotland. Page numbers are mostly missing and need to be added from the
     unit-tested only.
   * Additional offices (`CITY#aN`) never appear in finished-game text; covered by HTN-POS only.
   * HTN-POS pending codes `K`, `T`, `W` have no example in the docs and no scenario.
+* **Income favour (`IT`).** The format now records the holder's choice (`ITt`, `ITm`, `IT-`; SPEC 3.3).
+  The reference engine does not yet offer merchant or decline: it always gives the holder one trader, with no choice.
+  Only the trader case can therefore come from an engine-produced transcript (`test/scenarios/income-favour.htn`);
+  merchant and decline are covered by parser and validator tests only. The three EF corpus records that contain
+  `F IT` predate the token and have no responses after later Incomes, so the validator reports warnings for
+  them; they were not regenerated.
 * **Documentation examples** are machine-checked (`test/docs_examples_test.dart`): every `htn` and
   `htn-pos` block in the prose must be valid on a real board, and route and office ids must be
   canonical and exist.

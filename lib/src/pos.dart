@@ -24,19 +24,27 @@ class PosPiece {
   /// `t` or `m`.
   final String piece;
 
-  /// Offices only: an additional office made with the Additional Post marker.
+  /// Additional offices only: made with an Additional Post marker (`x`). Such
+  /// an office was placed to the left of every office then in the city.
   final bool viaMarker;
-  const PosPiece(this.seat, this.piece, {this.viaMarker = false});
+
+  /// Additional offices only: made with the Green City permanent marker (`g`).
+  /// Such an office was placed to the right of every office then in the city.
+  final bool viaGreen;
+  const PosPiece(this.seat, this.piece,
+      {this.viaMarker = false, this.viaGreen = false});
   @override
   bool operator ==(Object o) =>
       o is PosPiece &&
       o.seat == seat &&
       o.piece == piece &&
-      o.viaMarker == viaMarker;
+      o.viaMarker == viaMarker &&
+      o.viaGreen == viaGreen;
   @override
-  int get hashCode => Object.hash(seat, piece, viaMarker);
+  int get hashCode => Object.hash(seat, piece, viaMarker, viaGreen);
   @override
-  String toString() => '$seat$piece${viaMarker ? 'x' : ''}';
+  String toString() =>
+      '$seat$piece${viaMarker ? 'x' : ''}${viaGreen ? 'g' : ''}';
 }
 
 /// Per-seat public state.
@@ -93,6 +101,57 @@ class Position {
 
   /// `HAM#1` / `HAM#a1` -> piece.
   Map<String, PosPiece> offices;
+
+  /// The offices of [city] from left to right, rebuilt from the position alone.
+  ///
+  /// Base offices `CITY#1..n` keep the board's order. Additional offices
+  /// (`CITY#a1..`, numbered in creation order) are replayed in that order:
+  /// an Additional Post office (`x`) goes to the far left, a Green City office
+  /// (`g`) to the far right. Each entry is the address and the piece, or
+  /// `null` for a vacant base office. [baseOffices] is the number of base
+  /// offices on the board; by default the highest occupied one is used.
+  List<(String, PosPiece?)> officeLine(String city, {int? baseOffices}) {
+    var n = baseOffices ?? 0;
+    final adds = <int>[];
+    for (final k in offices.keys) {
+      if (!k.startsWith('$city#')) continue;
+      final slot = k.substring(city.length + 1);
+      if (slot.startsWith('a')) {
+        adds.add(int.parse(slot.substring(1)));
+      } else if (baseOffices == null && int.parse(slot) > n) {
+        n = int.parse(slot);
+      }
+    }
+    adds.sort();
+    final line = <(String, PosPiece?)>[
+      for (var i = 1; i <= n; i++) ('$city#$i', offices['$city#$i'])
+    ];
+    for (final a in adds) {
+      final x = offices['$city#a$a']!;
+      if (x.viaGreen) {
+        line.add(('$city#a$a', x));
+      } else {
+        line.insert(0, ('$city#a$a', x));
+      }
+    }
+    return line;
+  }
+
+  /// The seat that controls [city]: most pieces in its offices; among tied
+  /// seats, the one holding the rightmost office. `null` if the city is empty.
+  int? controller(String city, {int? baseOffices}) {
+    final line = officeLine(city, baseOffices: baseOffices);
+    final count = <int, int>{};
+    for (final (_, x) in line) {
+      if (x != null) count[x.seat] = (count[x.seat] ?? 0) + 1;
+    }
+    if (count.isEmpty) return null;
+    final best = count.values.reduce((a, b) => a > b ? a : b);
+    for (final (_, x) in line.reversed) {
+      if (x != null && count[x.seat] == best) return x.seat;
+    }
+    return null;
+  }
 
   /// Prestige-city level -> seat.
   Map<int, int> prestige;
@@ -207,6 +266,13 @@ class Position {
                 throw StateError(
                     'additional offices of $c are not numbered 1..n');
               }
+              for (final n in adds) {
+                final x = m['a$n']!;
+                if (x.viaMarker == x.viaGreen) {
+                  throw StateError('additional office $c#a$n needs exactly one '
+                      'origin (Additional Post or Green City)');
+                }
+              }
               sb.write('+${adds.map((n) => m['a$n']!.toString()).join(',')}');
             }
             return sb.toString();
@@ -301,7 +367,7 @@ class Position {
     final offices = <String, PosPiece>{};
     if (f[7] != '-') {
       final re = RegExp(
-          r'([A-Z]{3})=((?:\.|[1-5][tm])*)(?:\+((?:[1-5][tm]x?)(?:,[1-5][tm]x?)*))?(?=,[A-Z]{3}=|$)');
+          r'([A-Z]{3})=((?:\.|[1-5][tm])*)(?:\+((?:[1-5][tm][xg])(?:,[1-5][tm][xg])*))?(?=,[A-Z]{3}=|$)');
       var pos = 0;
       final s7 = f[7];
       while (pos < s7.length) {
@@ -319,8 +385,8 @@ class Position {
           var k = 0;
           for (final a in m.group(3)!.split(',')) {
             k++;
-            offices['${m.group(1)}#a$k'] =
-                PosPiece(int.parse(a[0]), a[1], viaMarker: a.endsWith('x'));
+            offices['${m.group(1)}#a$k'] = PosPiece(int.parse(a[0]), a[1],
+                viaMarker: a.endsWith('x'), viaGreen: a.endsWith('g'));
           }
         }
         pos = m.end;
