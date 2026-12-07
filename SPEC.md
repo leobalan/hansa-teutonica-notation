@@ -112,16 +112,17 @@ MUST NOT appear twice. Unknown tags MUST be preserved by writers and ignored by 
 | `Modules` | yes | `-`, or `MC`, `EF`, `MC+EF` (Mission Cards, Emperor's Favour) |
 | `Ruleset` | no | rules edition; the reference corpus uses `HTBB-1` (the rules as the reference engine implements them) |
 | `StartSeat` | no (default 1) | seat that takes turn 1 |
-| `Markers` | yes | the starting gold markers: `ROUTE=KINDg` entries, space separated, sorted |
+| `Markers` | yes, unless `Position` | the starting gold markers: `ROUTE=KINDg` entries, space separated, sorted |
 | `Missions` | with MC | `seat=Mn` entries (card `n`), sorted by seat |
 | `Favours` | with EF | the initial display, in display order, one tile per seat |
+| `Position` | no | an HTN-POS string (section 4) the record starts from, instead of the standard setup (3.5) |
 | `Event`, `Site`, `Date`, `Seat1`..`Seat5`, `Colours`, `Clock`, `Result` | no | free text; names, colours, time controls, result |
 
 Players are **seats 1-5**. Seat colours are an optional header (`Colours "1=red 2=blue"`), never part
 of movetext, so a record is independent of how a table happened to seat people.
 
 Turn order is fixed: turn `n` belongs to seat `((StartSeat - 1 + n - 1) mod Players) + 1`. (The
-validator checks it.)
+validator checks it. A record with `Position` continues from that position instead, see 3.5.)
 
 ### 3.3 Movetext
 
@@ -131,7 +132,7 @@ One **turn** per line:
 TURN. SEAT: item item item ...
 ```
 
-`TURN` counts from 1 without gaps. Items appear in the order they were played. A turn with no items
+`TURN` counts from 1 (or from the turn of the `Position` header) without gaps. Items appear in the order they were played. A turn with no items
 is a turn where the player did nothing and ended it. Ending a turn is **implicit**: it ends where the
 next turn header begins.
 
@@ -190,10 +191,10 @@ one way to write a game).
 Two records that describe the same game MUST have the same canonical form. The canonical writer:
 
 1. emits headers in this order: `Spec Board BoardVersion Players Modules Ruleset StartSeat Markers
-   Missions Favours Event Site Date Seat1..Seat5 Colours Clock Result`, then unknown tags sorted
+   Missions Favours Position Event Site Date Seat1..Seat5 Colours Clock Result`, then unknown tags sorted
    alphabetically; omits absent tags; one per line;
 2. normalises list-valued headers: `Markers` and `Missions` sorted, single spaces; `Favours` keeps
-   display order;
+   display order; `Position` is re-encoded in the canonical HTN-POS spelling;
 3. writes a blank line, then one line per turn: `N. S:` followed by items separated by a single
    space, no trailing space, `(`-responses separated by a space;
 4. drops comments and annotations (unless asked to keep them, in which case they are written as
@@ -201,6 +202,34 @@ Two records that describe the same game MUST have the same canonical form. The c
 5. ends the file with one LF.
 
 Canonicalisation is idempotent.
+
+### 3.5 Starting from a position
+
+A record MAY start in the middle of a game, as a PGN with `SetUp`/`FEN` does. The header
+`[Position "<HTN-POS>"]` says that the movetext starts from that position instead of from the standard
+setup. It makes a snippet - a puzzle, a test case, an example of one rare move - self-contained.
+
+* `Board`, `BoardVersion`, `Players` and `Modules` are still required and MUST agree with the position.
+* `StartSeat`, `Markers`, `Missions` and `Favours` MUST be omitted: that state is in the position.
+* The first turn line carries the position's turn number and seat; later turns continue from there:
+  turn `n` belongs to seat `((SEAT - 1 + n - TURN) mod Players) + 1`, where `TURN:SEAT` is field 3. If
+  the position already has actions taken (field 4), the first line holds only the rest of that turn.
+* The position MUST be valid on the board, MUST be between actions (field 5 is `-`, because movetext
+  has no way to continue a half-finished action), and MUST NOT be a finished game.
+* Markers waiting in the queue (field 6) may be placed with `*` in the first turn.
+* Hidden information stays hidden: the position gives only the count of each silver marker kind.
+
+```htn
+[Spec "0.1.0-draft"]
+[Board "HT-BASE-3"]
+[BoardVersion "1"]
+[Players "3"]
+[Modules "-"]
+[Position "HT-BASE-3@1 - 10:2 a0+0p0w0s0 - - GOT-QUE=3t - - - 1:5t1m:11111:0:0;2:5t1m:11111:0:0;3:5t1m:11111:0:0 1=-;2=-;3=- BRE-OSN=APg,GOS-HIL=EXg,LUN-PER=M3g A32,A42,AP3,DV2,EX2,M31 -|1=-;2=-;3=- - p"]
+
+10. 2: Pt GOT-QUE.2 Pt GOT-QUE.3
+11. 3: I3t
+```
 
 ## 4. HTN-POS: one-line positions
 

@@ -93,42 +93,86 @@ void main() {
     });
   });
 
-  test('scenario favour-two-tiles: one seat buys two different tiles', () {
-    final rec = parseRecord(
-        File('test/scenarios/favour-two-tiles.htn').readAsStringSync());
+  // These two scenarios are self-contained: a starting [Position] in the record
+  // and an expected ending position beside it. The package has no rules engine,
+  // so CI does not compute the end position from the moves; it checks that the
+  // two positions and the movetext are consistent with each other. See
+  // test/scenarios/README.md.
+  (GameRecord, Position, Position) fixture(String name) {
+    final rec =
+        parseRecord(File('test/scenarios/$name.htn').readAsStringSync());
+    final text =
+        File('test/scenarios/$name.end.pos').readAsStringSync().trimRight();
+    final end = Position.decode(text);
+    expect(end.encode(), text);
+    expect(validatePosition(end, registry), isEmpty);
+    expect(validateRecord(rec, registry), isEmpty);
+    return (rec, rec.startPosition!, end);
+  }
+
+  List<String> held(Position p, int seat) =>
+      [for (final h in p.held[seat] ?? const []) '$h'];
+
+  test('scenario favour-two-tiles: start, moves and end position agree', () {
+    final (rec, start, end) = fixture('favour-two-tiles');
+    expect(rec.turns.map((t) => t.seat), [1, 2, 3, 1]);
     final buys = [
       for (final t in rec.turns)
         for (final it in t.items)
-          if (it is Favour) (t.seat, it.tile)
+          if (it is Favour) (t.seat, it)
     ];
-    expect(buys, [(1, 'DA'), (1, 'DC')]);
-    expect(rec.turns.map((t) => t.seat), [1, 2, 3, 1]);
-    // The position after turn 4, as the reference engine produced it, keeps
-    // both tiles under seat 1 and survives a round trip.
-    const pos = 'HT-BASE-3@1 EF 5:2 a0+0p0w0s0 - - - - - - '
-        '1:10t3m:11111:0:0;2:10t3m:11111:0:0;3:10t3m:11111:0:0 '
-        '1=A3s*,EXg*,A3s*,EXg*;2=-;3=- BRE-OSN=EXg,GOS-HIL=M3g,LUN-PER=APg '
-        'A32,A42,AP3,DV2,EX2,M31 AS|1=DA,DC;2=-;3=- - p';
-    final p = Position.decode(pos);
-    expect(p.favourOwned[1], ['DA', 'DC']);
-    expect(p.favourOwned[2], isEmpty);
-    expect(p.encode(), pos);
-    expect(validatePosition(p, registry), isEmpty);
+    expect(buys.map((b) => (b.$1, b.$2.tile)), [(1, 'DA'), (1, 'DC')]);
+
+    // Every marker handed in is held, unused, in the starting position...
+    final paid = [for (final b in buys) ...b.$2.markers]..sort();
+    expect(held(start, 1)..sort(), paid);
+    // ...and is spent in the ending one.
+    expect(held(end, 1)..sort(), [for (final m in paid) '$m*']);
+
+    expect(start.favourDisplay, ['DA', 'DC', 'AS']);
+    expect(start.favourOwned[1], isEmpty);
+    expect(end.favourDisplay, ['AS']);
+    expect(end.favourOwned[1], ['DA', 'DC']);
+    expect(end.favourOwned[2], isEmpty);
+    expect(end.favourOwned[3], isEmpty);
+    expect((end.turn, end.seat), (start.turn + rec.turns.length, 2));
   });
 
-  test('scenario displace-supply-then-board: one response, two sources', () {
-    final rec = parseRecord(
-        File('test/scenarios/displace-supply-then-board.htn')
-            .readAsStringSync());
+  test('scenario displace-supply-then-board: start, moves and end agree', () {
+    final (rec, start, end) = fixture('displace-supply-then-board');
     final items = rec.turns.single.items;
-    expect(items.whereType<Move>(), isEmpty); // no Move action is spent
+    final d = items.whereType<Displace>().single;
     final r = items.whereType<Response>().single;
+    expect(items, hasLength(2)); // no Move action
     expect(r.seat, 2);
     expect(r.steps.map((s) => s.kind), ['R', 'A', 'A']);
-    expect(r.steps[0].piece, 'm');
     expect(r.steps[1].from, isNull); // last supply piece: no source written
-    expect(r.steps[2].from, 'HAM-LUB.1'); // then a named route space
-    expect(r.steps[1].space, 'GOS-QUE.2');
-    expect(r.steps[2].space, 'GOS-QUE.3');
+    final source = r.steps[2].from!;
+
+    // The responder starts with one piece in supply and ends with none.
+    expect((start.players[1].traders, start.players[1].merchants), (1, 0));
+    expect((end.players[1].traders, end.players[1].merchants), (0, 0));
+
+    // The source is emptied and both extra destinations are filled.
+    expect(start.spaces[source], const PosPiece(2, 't'));
+    expect(end.spaces.containsKey(source), isFalse);
+    for (final s in r.steps) {
+      expect(start.spaces.containsKey(s.space), isFalse, reason: s.space);
+      expect(end.spaces[s.space], PosPiece(2, s.piece!), reason: s.space);
+    }
+    expect(start.spaces[d.space], const PosPiece(2, 'm'));
+    expect(end.spaces[d.space], PosPiece(1, d.piece));
+    // Nothing else on the routes changed.
+    final touched = {d.space, source, for (final s in r.steps) s.space};
+    for (final k in {...start.spaces.keys, ...end.spaces.keys}) {
+      if (!touched.contains(k)) expect(end.spaces[k], start.spaces[k]);
+    }
+
+    // Only the displacement used an action; the response used none, and the
+    // responder's abilities (its action budget) are unchanged.
+    expect((start.actionsTaken, end.actionsTaken), (0, 1));
+    expect(end.bonusActions, start.bonusActions);
+    expect(end.players[1].levels, start.players[1].levels);
+    expect((end.turn, end.seat), (start.turn, start.seat));
   });
 }

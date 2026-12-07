@@ -1,4 +1,5 @@
 import 'model.dart';
+import 'pos.dart';
 
 /// The canonical header order. Unknown tags follow, sorted alphabetically.
 const canonicalHeaderOrder = [
@@ -12,6 +13,7 @@ const canonicalHeaderOrder = [
   'Markers',
   'Missions',
   'Favours',
+  'Position',
   'Event',
   'Site',
   'Date',
@@ -122,6 +124,14 @@ String _canonicalValue(String tag, String value) {
       return (parts..sort()).join(' ');
     case 'Favours':
       return parts.join(' ');
+    case 'Position':
+      // Re-encoded so one position has one spelling; a malformed one is kept
+      // as written for the validator to report.
+      try {
+        return Position.decode(parts.join(' ')).encode();
+      } on PosException {
+        return value;
+      }
   }
   return value;
 }

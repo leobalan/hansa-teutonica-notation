@@ -22,3 +22,5 @@ First draft of the notation.
 - 14 hand-built engine scenarios for swaps, `+DP`, `+PW`, `+M2` swap, `B M3`,
   prestige 3/4, favour tiles and Develop markers; goldens in `test/scenarios/`.
 - Scenario goldens `favour-two-tiles` (one seat buys two favour tiles on separate turns) and `displace-supply-then-board` (a displacement response that switches from personal supply to a board-sourced extra piece), with pinned-token tests (#4).
+- Optional `[Position "<HTN-POS>"]` header: a record can start from a position instead of the standard setup (SPEC 3.5); canonical header order, `GameRecord.startPosition`, validator checks of the position and of turn/seat continuity, tests.
+- The two #4 scenarios now start from a checked-in `[Position]` and have an expected ending position (`*.end.pos`); `test/scenarios/README.md` says what CI checks and what was verified outside this repository (#4).
