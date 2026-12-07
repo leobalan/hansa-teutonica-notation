@@ -1,6 +1,8 @@
 /// AST for an HTN game record.
 library;
 
+import 'pos.dart';
+
 /// A header tag pair, e.g. `[Board "HT-BASE-3"]`.
 class Header {
   final String tag;
@@ -32,6 +34,14 @@ class GameRecord {
   }
 
   int get players => int.tryParse(header('Players') ?? '') ?? 0;
+
+  /// The position the record starts from (the `Position` header), or `null`
+  /// when it starts from the standard setup. Throws [PosException] when the
+  /// header is not a well-formed HTN-POS string.
+  Position? get startPosition {
+    final v = header('Position');
+    return v == null ? null : Position.decode(v);
+  }
 }
 
 /// One player turn (`12. 3: ...`).
