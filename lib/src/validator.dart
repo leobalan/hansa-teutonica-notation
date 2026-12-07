@@ -42,14 +42,21 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
     err('missing [Board] header');
     return out;
   }
-  final board = registry[boardId];
-  if (board == null) {
+  if (registry[boardId] == null) {
     err('unknown board "$boardId"');
     return out;
   }
-  final bv = r.header('BoardVersion');
-  if (bv != null && int.tryParse(bv) != board.version) {
-    err('BoardVersion $bv does not match the loaded board version ${board.version}');
+  final bvText = r.header('BoardVersion');
+  if (bvText == null) {
+    err('missing [BoardVersion] header');
+    return out;
+  }
+  final bv = int.tryParse(bvText);
+  final board = bv == null ? null : registry.resolve(boardId, bv);
+  if (board == null) {
+    err('unknown BoardVersion "$bvText" for $boardId (installed: '
+        '${registry.versionsOf(boardId).join(', ')})');
+    return out;
   }
   final players = int.tryParse(r.header('Players') ?? '');
   if (players == null) {
@@ -60,9 +67,10 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
     err('board $boardId does not support $players players '
         '(supports ${board.playerCounts.join(', ')})');
   }
-  final mods = r.header('Modules') ?? '-';
+  final mods = r.header('Modules');
+  if (mods == null) err('missing [Modules] header (use "-" for none)');
   final modSet = <String>{};
-  if (mods != '-') {
+  if (mods != null && mods != '-') {
     for (final m in mods.split('+')) {
       if (m != 'MC' && m != 'EF') err('unknown module "$m"');
       modSet.add(m);
@@ -85,7 +93,7 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
     if (start.board != boardId) {
       err('[Position] is on ${start.board} but [Board] is $boardId');
     }
-    if (bv != null && int.tryParse(bv) != start.boardVersion) {
+    if (bv != null && bv != start.boardVersion) {
       err('[Position] has board version ${start.boardVersion} '
           'but [BoardVersion] is $bv');
     }
@@ -142,6 +150,17 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
     }
     if (seen.length != board.startMarkerRoutes.length) {
       err('Markers: expected ${board.startMarkerRoutes.length} entries, found ${seen.length}');
+    }
+    // Standard setup: exactly one each of Exchange, Additional Post and
+    // Move Three, in any arrangement over the three tavern routes.
+    final kinds = [
+      for (final p in markers.split(' ').where((s) => s.isNotEmpty))
+        if (p.contains('=')) p.substring(p.indexOf('=') + 1)
+    ]..sort();
+    if (kinds.length == board.startMarkerRoutes.length &&
+        kinds.join(' ') != 'APg EXg M3g') {
+      err('Markers: standard setup uses exactly one each of EXg, APg and M3g '
+          '(found ${kinds.join(' ')})');
     }
   }
   if (r.header('Missions') != null && !modSet.contains('MC')) {
@@ -391,13 +410,15 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
 List<Diagnostic> validatePosition(Position p, BoardRegistry registry) {
   final out = <Diagnostic>[];
   void err(String m) => out.add(Diagnostic(Severity.error, m, 0, 0));
-  final board = registry[p.board];
-  if (board == null) {
+  if (registry[p.board] == null) {
     err('unknown board "${p.board}"');
     return out;
   }
-  if (p.boardVersion != board.version) {
-    err('board version ${p.boardVersion} does not match loaded ${board.version}');
+  final board = registry.resolve(p.board, p.boardVersion);
+  if (board == null) {
+    err('unknown board version ${p.boardVersion} for ${p.board} (installed: '
+        '${registry.versionsOf(p.board).join(', ')})');
+    return out;
   }
   final n = p.players.length;
   if (!board.playerCounts.contains(n)) {
@@ -433,6 +454,9 @@ List<Diagnostic> validatePosition(Position p, BoardRegistry registry) {
     final slot = e.key.substring(4);
     if (!slot.startsWith('a') && int.parse(slot) > c.offices.length) {
       err('office ${e.key}: ${c.name} has only ${c.offices.length} offices');
+    }
+    if (slot.startsWith('a') && e.value.viaGreen && !c.green) {
+      err('office ${e.key}: a Green City office needs a green city');
     }
     seat(e.value.seat, 'office ${e.key}');
   }
