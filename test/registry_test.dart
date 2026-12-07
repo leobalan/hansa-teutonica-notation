@@ -1,10 +1,27 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:htn/htn.dart';
 import 'package:test/test.dart';
 
-// `test/fixtures/boards` holds a test-only second version of HT-BASE-3: route
-// GOT-QUE has 4 spaces instead of 3 and Hamburg has a fourth office.
-final registry =
-    BoardRegistry.load('boards', extraDirs: ['test/fixtures/boards']);
+/// A test-only second version of HT-BASE-3, derived at run time from the
+/// published file (so no copy of the board data is committed): route GOT-QUE
+/// has 4 spaces instead of 3 and Hamburg has a fourth office.
+String writeSecondVersion() {
+  final d = jsonDecode(File('boards/HT-BASE-3.json').readAsStringSync())
+      as Map<String, dynamic>;
+  d['version'] = 2;
+  (d['routes'] as List).firstWhere((r) => r['id'] == 'GOT-QUE')['spaces'] = 4;
+  ((d['cities'] as List).firstWhere((c) => c['code'] == 'HAM')['offices']
+          as List)
+      .add({'piece': 't', 'privilege': 4});
+  final dir = Directory.systemTemp.createTempSync('htn-boards-');
+  File('${dir.path}/HT-BASE-3.json').writeAsStringSync(jsonEncode(d));
+  return dir.path;
+}
+
+final secondVersion = writeSecondVersion();
+final registry = BoardRegistry.load('boards', extraDirs: [secondVersion]);
 
 String header(String version, {String modules = '"-"'}) => '''
 [Spec "0.1.0-draft"]
@@ -26,6 +43,8 @@ const pos = 'HT-BASE-3@V - 10:2 a0+0p0w0s0 - - GOT-QUE=...2t HAM=...3t '
     '- A32,A42,AP3,DV2,EX2,M31 -|1=-;2=-;3=- - p';
 
 void main() {
+  tearDownAll(() => Directory(secondVersion).deleteSync(recursive: true));
+
   test('both versions are installed; [] gives the newest', () {
     expect(registry.versionsOf('HT-BASE-3'), [1, 2]);
     expect(registry['HT-BASE-3']!.version, 2);
