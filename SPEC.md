@@ -115,7 +115,7 @@ MUST NOT appear twice. Unknown tags MUST be preserved by writers and ignored by 
 | `Modules` | yes | `-` for none, or `MC`, `EF`, `MC+EF` (Mission Cards, Emperor's Favour); the tag may not be omitted |
 | `Ruleset` | no | rules edition; the reference corpus uses `HTBB-1` (the rules as the reference engine implements them) |
 | `StartSeat` | no (default 1) | seat that takes turn 1 |
-| `Markers` | yes | the starting gold markers: `ROUTE=KINDg` entries, space separated, sorted |
+| `Markers` | yes | the starting gold markers: `ROUTE=KINDg` entries, space separated, sorted; standard setup holds exactly one each of `EXg`, `APg` and `M3g`, in any arrangement over the three tavern routes (the validator checks this) |
 | `Missions` | with MC | `seat=Mn` entries (card `n`), sorted by seat |
 | `Favours` | with EF | the initial display, in display order, one tile per seat |
 | `Event`, `Site`, `Date`, `Seat1`..`Seat5`, `Colours`, `Clock`, `Result` | no | free text; names, colours, time controls, result |
@@ -160,8 +160,9 @@ appended to an item. Both are discarded by the canonical form (the commentary va
 Route rewards: `>CITY` the leftmost vacant office of that end city; `>>CITY:p:c` an extra office in
 that end city using piece `p` and an Additional Post marker of colour `c`; `^X@CITY` take the ability
 upgrade tile for ability `X` in that end city; `$N` take prestige level `N` (prestige city only). The
-**office slot is not written**: it is always the leftmost vacant one the player's privilege allows
-(engine rule). The base office of `>>` is the leftmost occupied one. `=KIND` is the silver marker
+**office slot is not written**: it is always the leftmost vacant office of that city, with no
+skipping. If the player cannot use that office (privilege too low, or the wrong piece type), they
+cannot take an office in that city at all; a later vacant office is never a substitute. The base office of `>>` is the leftmost occupied one. `=KIND` is the silver marker
 drawn from the hidden pile because the route carried a marker; the marker claimed from the board is
 visible in the position and is not repeated.
 

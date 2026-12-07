@@ -104,6 +104,17 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
     if (seen.length != board.startMarkerRoutes.length) {
       err('Markers: expected ${board.startMarkerRoutes.length} entries, found ${seen.length}');
     }
+    // Standard setup: exactly one each of Exchange, Additional Post and
+    // Move Three, in any arrangement over the three tavern routes.
+    final kinds = [
+      for (final p in markers.split(' ').where((s) => s.isNotEmpty))
+        if (p.contains('=')) p.substring(p.indexOf('=') + 1)
+    ]..sort();
+    if (kinds.length == board.startMarkerRoutes.length &&
+        kinds.join(' ') != 'APg EXg M3g') {
+      err('Markers: standard setup uses exactly one each of EXg, APg and M3g '
+          '(found ${kinds.join(' ')})');
+    }
   }
   if (r.header('Missions') != null && !modSet.contains('MC')) {
     err('[Missions] requires module MC');
