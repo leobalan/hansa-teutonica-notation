@@ -109,6 +109,20 @@ void main() {
         contains(contains('cannot respond to its own')));
   });
 
+  test('completed displacement needs one R, which may follow an extra', () {
+    const prefix = '1. 2: Dt GOT-QUE.1 -t ';
+    const next = '\n2. 3: I3t';
+    expect(errors('$prefix(1: Am GOS-QUE.1 Rt GOS-HIL.1)$next'), isEmpty);
+    expect(errors('$prefix(1: A-)$next'), contains(contains('exactly one R')));
+    expect(errors('$prefix(1: Rt GOS-QUE.1 Rt GOS-QUE.2)'),
+        contains(contains('only relocate one')));
+    expect(errors('$prefix(1: Am GOS-QUE.1)'), isEmpty);
+    expect(errors('$prefix(1: Rt GOS-QUE.1 A- At GOS-QUE.2)'),
+        contains(contains('after A-')));
+    expect(errors('$prefix(1: Am GOS-QUE.1) (3: Rt GOS-HIL.1)'),
+        contains(contains('one seat')));
+  });
+
   test('more marker placements than draws', () {
     expect(errors('1. 2: *GOS-HIL'), contains(contains('marker placement')));
   });

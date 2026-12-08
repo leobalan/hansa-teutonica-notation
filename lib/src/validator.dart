@@ -280,6 +280,19 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
             : 0,
         placed = 0;
     Item? prev;
+    Displace? openDisplacement;
+    int? respondingSeat;
+    var relocations = 0;
+    var declinedExtras = false;
+    void finishDisplacement() {
+      final d = openDisplacement;
+      if (d != null && relocations != 1) {
+        err('a completed displacement needs exactly one R relocation', d.line,
+            d.col);
+      }
+      openDisplacement = null;
+    }
+
     // Seats holding IT that still owe an Income favour response this turn.
     var awaiting = <int>{};
     void flushAwaiting(int l, int c) {
@@ -295,6 +308,9 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
 
     for (final it in t.items) {
       final l = it.line, c = it.col;
+      if (it is! Comment && !(it is Response && !it.isIncomeFavour)) {
+        finishDisplacement();
+      }
       if (it is! Comment && !(it is Response && it.isIncomeFavour)) {
         flushAwaiting(l, c);
       }
@@ -311,6 +327,10 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
           checkSpace(it.space, l, c, piece: it.piece);
         case Displace():
           checkSpace(it.space, l, c, piece: it.piece);
+          openDisplacement = it;
+          respondingSeat = null;
+          relocations = 0;
+          declinedExtras = false;
         case Move():
           for (final s in it.steps) {
             checkSpace(s.from, l, c);
@@ -376,9 +396,27 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
                     l, c);
               }
             }
-          } else if (prev is! Displace && prev is! Response ||
-              (prev is Response && prev.isIncomeFavour)) {
-            err('a response must follow a displacement (D)', l, c);
+          } else {
+            if (openDisplacement == null) {
+              err('a response must follow a displacement (D)', l, c);
+            } else {
+              respondingSeat ??= it.seat;
+              if (respondingSeat != it.seat) {
+                err('one seat must answer the entire displacement', l, c);
+              }
+              for (final step in it.steps) {
+                if (step.kind == 'R') {
+                  if (++relocations > 1) {
+                    err('a displacement can only relocate one displaced piece',
+                        l, c);
+                  }
+                } else if (declinedExtras) {
+                  err('no extra placements are allowed after A-', l, c);
+                } else if (step.kind == '-') {
+                  declinedExtras = true;
+                }
+              }
+            }
           }
           for (final s in it.steps) {
             if (s.space != null) checkSpace(s.space!, l, c, piece: s.piece);
@@ -454,6 +492,8 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
       }
       prev = it;
     }
+    // The last turn can be a live prefix; a later turn closes this response.
+    if (t != r.turns.last) finishDisplacement();
     flushAwaiting(t.line, t.col);
     if (placed > draws) {
       err('turn ${t.number}: $placed marker placement(s) but only $draws draw(s)',
