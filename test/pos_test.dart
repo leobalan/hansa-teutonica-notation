@@ -48,6 +48,28 @@ void main() {
 
   final registry = BoardRegistry.load('boards');
 
+  test('saved positions reject invalid seats, abilities and queued markers',
+      () {
+    List<String> check(String text) =>
+        validatePosition(Position.decode(text), registry)
+            .map((d) => d.message)
+            .toList();
+    expect(check(sample.replaceFirst(';2:2t0m:31111', ';1:2t0m:99999')),
+        containsAll([contains('each seat'), contains('ability level')]));
+    expect(
+        check(sample.replaceFirst(' - - DOR-DUI=', ' - 5:ZZ DOR-DUI=')),
+        containsAll(
+            [contains('seat 5 out of range'), contains('queued marker ZZ')]));
+    expect(check(sample.replaceFirst(' - - DOR-DUI=', ' - 3:?? DOR-DUI=')),
+        isEmpty);
+    expect(check(sample.replaceFirst('59:3', '59:0')),
+        contains(contains('exactly when')));
+    expect(() => Position.decode(sample.replaceFirst(' - - ', ' Dnonsense - ')),
+        throwsA(isA<PosException>()));
+    expect(check(sample.replaceFirst(' - - ', ' D5:GOT-QUE:t:u:1 - ')),
+        contains(contains('pending displacement')));
+  });
+
   test('the sample is a valid position on its board', () {
     expect(validatePosition(Position.decode(sample), registry), isEmpty);
   });

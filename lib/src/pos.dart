@@ -333,6 +333,10 @@ class Position {
     if (pending != '-' && !RegExp(r'^[DMKTW][^ ]*$').hasMatch(pending)) {
       throw err(4, 'malformed pending sub-step');
     }
+    if (pending.startsWith('D') &&
+        !RegExp('^D[1-5]:$routePat:[tm]:[up]:[0-9]+\$').hasMatch(pending)) {
+      throw err(4, 'malformed pending displacement');
+    }
     // Route ids are city codes in alphabetical order (SPEC 2.1); reject any
     // route-shaped token in the route-bearing fields that is not.
     for (final i in [4, 6, 12]) {

@@ -488,6 +488,44 @@ List<Diagnostic> validatePosition(Position p, BoardRegistry registry) {
   }
 
   if (p.seat != 0) seat(p.seat, 'active seat');
+  if (p.over != (p.seat == 0)) {
+    err('active seat must be 0 exactly when the game is over');
+  }
+  final playerSeats = p.players.map((player) => player.seat).toSet();
+  if (playerSeats.length != n ||
+      !List.generate(n, (i) => i + 1).every(playerSeats.contains)) {
+    err('player entries must contain each seat from 1 to $n exactly once');
+  }
+  for (final player in p.players) {
+    const ids = ['A', 'P', 'B', 'K', 'L'];
+    if (player.levels.length != ids.length) {
+      err('seat ${player.seat}: expected five ability levels');
+      continue;
+    }
+    for (var i = 0; i < ids.length; i++) {
+      final track = board.tracks[ids[i]];
+      final level = player.levels[i];
+      if (level < 1 || (track != null && level > track.length)) {
+        err('seat ${player.seat}: invalid ${ids[i]} ability level $level');
+      }
+    }
+  }
+  for (final pending in p.queue) {
+    final parts = pending.split(':');
+    final who = int.tryParse(parts.first);
+    if (parts.length != 2 || who == null) {
+      err('invalid pending marker $pending');
+      continue;
+    }
+    seat(who, 'marker queue');
+    if (parts[1] != '??' && !markerKinds.contains(parts[1])) {
+      err('unknown queued marker ${parts[1]}');
+    }
+  }
+  if (p.pending.startsWith('D') && p.pending.length > 1) {
+    final responder = int.tryParse(p.pending[1]);
+    if (responder != null) seat(responder, 'pending displacement');
+  }
   for (final e in p.spaces.entries) {
     final sp = splitSpace(e.key);
     final r = board.routes[sp.route];

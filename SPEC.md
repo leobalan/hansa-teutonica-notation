@@ -349,6 +349,14 @@ Route ids inside a position obey the same rule as everywhere (alphabetical city 
 rejects `LUB-HAM`. `validatePosition` additionally checks that every route, space, city and office
 exists on the named board.
 
+Structural validation is not proof that a snapshot can resume play. The
+`[Position]` start currently accepts only between-action snapshots (3.5).
+Pending choices such as an Income Favour response are not resumable from a
+standalone HTN-POS in this version; to inspect that boundary, replay the
+complete preceding record with a rules engine. A future resume extension
+would need to identify the pending responder and choice, not infer them
+from the active seat alone.
+
 ### Reading a few lines (from `HT-BASE-3.htn`)
 
 ```htn HT-BASE-3
