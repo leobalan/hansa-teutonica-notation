@@ -346,7 +346,13 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
             err('Exchange offices must be in the same city', l, c);
           }
         case MarkerPlace():
-          if (checkRoute(it.route, l, c, 'marker placement')) placed++;
+          if (checkRoute(it.route, l, c, 'marker placement')) {
+            placed++;
+            if (routes[it.route]!.permanentMarker != null) {
+              err('marker placement: ${it.route} already has a permanent bonus marker',
+                  l, c);
+            }
+          }
         case Response():
           if (it.seat < 1 || it.seat > players) {
             err('response seat ${it.seat} out of range', l, c);
