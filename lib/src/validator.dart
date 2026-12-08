@@ -248,6 +248,16 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
     }
   }
 
+  void checkTransition(String from, String to, int line, int col,
+      {required bool sameCountry}) {
+    final origin = routes[splitSpace(from).route]?.country;
+    final destination = routes[splitSpace(to).route]?.country;
+    if (origin == null || destination == null) return;
+    if (origin != destination && (sameCountry || destination != 'E')) {
+      err('Britannia: illegal country transition from $from to $to', line, col);
+    }
+  }
+
   var expectedTurn = startTurn;
   // tile -> seat that holds it; a [Position] start may already hold tiles.
   final favourHolder = <String, int>{
@@ -315,6 +325,10 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
           for (final s in it.steps) {
             checkSpace(s.from, l, c);
             checkSpace(s.to, l, c);
+            checkTransition(s.from, s.to, l, c, sameCountry: false);
+            if (s.swap) {
+              checkTransition(s.to, s.from, l, c, sameCountry: false);
+            }
           }
         case Favour():
           if (!modSet.contains('EF'))
@@ -338,6 +352,10 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
               if (officeRe.hasMatch(a)) checkOffice(a, l, c);
             } else if (kind == 'M3') {
               checkMoveArg(a, l, c);
+              if (a.startsWith('+')) {
+                final ends = a.substring(1).split('<');
+                checkTransition(ends[1], ends[0], l, c, sameCountry: true);
+              }
             }
           }
           if (kind == 'EX' &&
@@ -346,7 +364,17 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
             err('Exchange offices must be in the same city', l, c);
           }
         case MarkerPlace():
-          if (checkRoute(it.route, l, c, 'marker placement')) placed++;
+          if (checkRoute(it.route, l, c, 'marker placement')) {
+            placed++;
+            final country = routes[it.route]!.country;
+            if (country == 'W' || country == 'S') {
+              err(
+                  'Britannia: replacement markers cannot be placed on Welsh '
+                  'or Scottish routes (${it.route})',
+                  l,
+                  c);
+            }
+          }
         case Response():
           if (it.seat < 1 || it.seat > players) {
             err('response seat ${it.seat} out of range', l, c);
@@ -448,6 +476,17 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
                 }
               } else {
                 checkMoveArg(a, l, c);
+                if (perm.code == 'M2') {
+                  final ends = a.split(RegExp(r'<>|>'));
+                  checkTransition(ends[0], ends[1], l, c, sameCountry: true);
+                } else if (perm.code == 'PW') {
+                  final target = a.substring(2).split('<').first;
+                  final country = routes[splitSpace(target).route]?.country;
+                  if (country != null && country != 'W' && country != 'S') {
+                    err('Britannia: +PW must place pieces in Wales or Scotland',
+                        l, c);
+                  }
+                }
               }
             }
           }

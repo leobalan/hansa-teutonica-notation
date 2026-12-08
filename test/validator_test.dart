@@ -113,6 +113,33 @@ void main() {
     expect(errors('1. 2: *GOS-HIL'), contains(contains('marker placement')));
   });
 
+  test('Britannia checks country restrictions from the route, not the city',
+      () {
+    final h = hdr
+        .replaceFirst('HT-BASE-3', 'HT-BRIT-45')
+        .replaceFirst('[Players "3"]', '[Players "4"]')
+        .replaceFirst(RegExp(r'\[Markers.*\]'),
+            '[Markers "COV-NOT=APg LAN-RIC=EXg SAL-SOU=M3g"]');
+    List<String> check(String items) => errors('1. 2: $items', header: h);
+    for (final route in ['CDF-MON', 'CAR-FAL']) {
+      expect(check('C SAL-SOU =A3 *$route'),
+          contains(contains('Welsh or Scottish')));
+    }
+    expect(check('C SAL-SOU =A3 *DUR-YOR'), isEmpty);
+    expect(check('M LAN-RIC.1>CDF-MON.1'),
+        contains(contains('country transition')));
+    expect(check('M CDF-MON.1>LAN-RIC.1'), isEmpty);
+    expect(check('M CDF-MON.1<>LAN-RIC.1'),
+        contains(contains('country transition')));
+    expect(check('B M3g[-CDF-MON.1,+CAR-FAL.1<CDF-MON.1]'),
+        contains(contains('country transition')));
+    expect(check('C CAL-CTB +M2[CDF-MON.1>CAR-FAL.1]'),
+        contains(contains('country transition')));
+    expect(
+        check('C CAL-SOU +PW[t@DUR-YOR.1]'), contains(contains('must place')));
+    expect(check('C CAL-SOU +PW[t@CDF-MON.1,t@CAR-FAL.1]'), isEmpty);
+  });
+
   test('favour tile needs module EF', () {
     expect(
         errors('1. 2: F DA[EXs,A3s]'), contains(contains('require module EF')));
