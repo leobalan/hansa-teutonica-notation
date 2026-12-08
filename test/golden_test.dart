@@ -132,7 +132,7 @@ void main() {
     'prestige-4': r'C COE-WAR \$4$',
     'favour-tiles': r'F DA\[[\s\S]*F DC\[[\s\S]*F AS\[',
     'favour-two-tiles':
-        r'^1\. 1: F DA\[A3s,EXg\]\n2\. 2:\n3\. 3:\n4\. 1: F DC\[A3s,EXg\]$',
+        r'^31\. 1: F DA\[A3s,EXg\]\n32\. 2:\n33\. 3:\n34\. 1: F DC\[A4s,M3g\]$',
     'displace-supply-then-board':
         r'Dm GOT-QUE\.1 -tt \(2: Rm GOS-QUE\.1 At GOS-QUE\.2 At GOS-QUE\.3<HAM-LUB\.1\)$',
     'income-favour': r'^2\. 2: I3t \(1: ITt\)$',
@@ -188,6 +188,31 @@ void main() {
     expect(held(start, 1)..sort(), paid);
     // ...and is spent in the ending one.
     expect(held(end, 1)..sort(), [for (final m in paid) '$m*']);
+
+    // Each physical marker is in exactly one place, even after spending it.
+    for (final position in [start, end]) {
+      final inventory = <String, int>{
+        for (final e in position.pile.entries) '${e.key}s': e.value,
+      };
+      for (final token in [
+        ...position.boardMarkers.values,
+        for (final seat in position.held.keys)
+          for (final marker in held(position, seat)) marker.replaceAll('*', ''),
+      ]) {
+        inventory.update(token, (n) => n + 1, ifAbsent: () => 1);
+      }
+      expect(inventory, {
+        'APg': 1,
+        'EXg': 1,
+        'M3g': 1,
+        'A3s': 2,
+        'A4s': 2,
+        'APs': 3,
+        'DVs': 2,
+        'EXs': 2,
+        'M3s': 1
+      });
+    }
 
     expect(start.favourDisplay, ['DA', 'DC', 'AS']);
     expect(start.favourOwned[1], isEmpty);

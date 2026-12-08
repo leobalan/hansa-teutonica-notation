@@ -205,6 +205,10 @@ holder's group is written every time, including `IT-`; a validator warns when it
 cannot be inferred). The stock effect (the piece comes from general stock) is derived, not written.
 Favour tiles are unique: a validator rejects a second `F` for a tile that a seat already holds, and the
 first buyer remains its holder.
+The initial display lists distinct tiles. A purchase must take a tile from
+the available display and be the only gameplay item of its turn. The
+validator warns about play after a purchase so existing legacy transcripts
+remain readable; such a continuation is not legal under the Big Box rules.
 
 A record with a missing Income favour response (a validator warning, not an error, so that records made
 before this token still load) is **incomplete**: it cannot be replayed to an exact position unless the

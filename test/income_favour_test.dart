@@ -30,6 +30,24 @@ List<String> warnings(String t) => [
     ];
 
 void main() {
+  test('Favour purchases use the display and consume the entire turn', () {
+    List<Diagnostic> check(String turns, {String display = 'IT DC AS'}) =>
+        validateRecord(
+            parseRecord(record(turns).replaceFirst('IT DC AS', display)),
+            registry);
+    expect(check(buy), isEmpty);
+    expect(check('', display: 'IT IT AS').single.message, contains('twice'));
+    expect(check('1. 1: F DA[A3s,EXg]').single.message,
+        contains('not in the display'));
+    expect(check('1. 1: I3t F IT[A3s,EXg]').single.message,
+        contains('start of the turn'));
+    final legacy = check('$buy I3t').single;
+    expect(legacy.severity, Severity.warning);
+    expect(legacy.message, contains('no gameplay'));
+    expect(check('$buy F DC[A3s,EXg]').map((d) => d.message),
+        contains(contains('only one Favour')));
+  });
+
   group('Income favour response', () {
     for (final (name, tok, piece) in [
       ('trader', 'ITt', 't'),

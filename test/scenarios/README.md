@@ -6,7 +6,7 @@ ordinary games rarely reach. Their movetext came from a separate, unpublished re
 `favour-two-tiles` and `displace-supply-then-board` are self-contained: the record carries its starting
 state in a `[Position]` header, and `<name>.end.pos` holds the expected position afterwards. For the
 displacement, that is the position right after the response, with turn 1 still open (one action taken);
-for the favour tiles it is the start of turn 5.
+for the favour tiles it is the start of turn 35.
 
 ## What CI checks
 
@@ -23,7 +23,7 @@ parsed, replayed on a fresh engine and compared.
 
 | Fact | Checked against the reference engine |
 |---|---|
-| `favour-two-tiles.end.pos` | the whole string is the engine's own output |
+| `favour-two-tiles.end.pos` | the original fixture was engine output; marker inventory and supply were corrected by hand and the revised fixture was not replayed against that engine |
 | displacement: emptied source, the three destinations, displacing piece, one action taken | yes |
 | displacement: the rest of `displace-supply-then-board.end.pos` (supply counts, other fields) | **no**, written by hand from the rules |
 | the starting `[Position]` of both records | **no**, written by hand from the arranged setup |

@@ -4,9 +4,9 @@
 [Players "3"]
 [Modules "EF"]
 [Ruleset "HTBB-1"]
-[Position "HT-BASE-3@1 EF 1:1 a0+0p0w0s0 - - - - - - 1:10t3m:11111:0:0;2:10t3m:11111:0:0;3:10t3m:11111:0:0 1=A3s,EXg,A3s,EXg;2=-;3=- BRE-OSN=EXg,GOS-HIL=M3g,LUN-PER=APg A32,A42,AP3,DV2,EX2,M31 DA,DC,AS|1=-;2=-;3=- - p"]
+[Position "HT-BASE-3@1 EF 31:1 a0+0p0w0s0 - - - - - - 1:10t1m:11111:0:0;2:10t1m:11111:0:0;3:10t1m:11111:0:0 1=A3s,EXg,A4s,M3g;2=-;3=- BRE-OSN=APg,GOS-HIL=DVs,LUN-PER=EXs A31,A41,AP3,DV1,EX1,M31 DA,DC,AS|1=-;2=-;3=- - p"]
 
-1. 1: F DA[A3s,EXg]
-2. 2:
-3. 3:
-4. 1: F DC[A3s,EXg]
+31. 1: F DA[A3s,EXg]
+32. 2:
+33. 3:
+34. 1: F DC[A4s,M3g]
