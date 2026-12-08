@@ -375,6 +375,9 @@ class _Parser {
         if (args.length > 2 || !args.every(_placeArg.hasMatch)) {
           bad('expects up to two placements like t@LUB-HAM.1');
         }
+        if (code == 'P2' && args.any((a) => a.contains('<'))) {
+          bad('uses pieces from the claimed route, not an explicit board source');
+        }
       case 'GC':
         if (args.length != 1 || !RegExp('^$cityPat:[tm]\$').hasMatch(args[0])) {
           bad('expects one [CITY:piece]');

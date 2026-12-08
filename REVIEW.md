@@ -47,10 +47,9 @@ Wales-or-Scotland. Page numbers are mostly missing and need to be added from the
   self-play corpus never reached them. They are now covered by 14 hand-built scenarios run against the
   reference engine (not part of this repository): the engine performs the move, it is converted to HTN, parsed, replayed on a fresh engine and the final state compared.
   All 14 pass. Canonical outputs are in `test/scenarios/` and have golden tests. The scenarios found
-  one notation bug (parser rejected `<SRC` in `+PW`/`+P2` args), now fixed. Not covered:
-  * `+PW`/`+P2` with a board-sourced piece (`<SRC`): freed route pieces always refill the stock, so
-    the engine's board fallback cannot be reached in a legal position. Parser and writer are
-    unit-tested only.
+  one notation bug (parser rejected `<SRC` in `+PW` args), now fixed. Not covered:
+  * `+PW` with a board-sourced piece (`<SRC`): parser and writer are unit-tested only.
+    East's `+P2` instead uses pieces from the claimed route and does not accept `<SRC`.
   * Additional offices (`CITY#aN`) never appear in finished-game text; covered by HTN-POS only.
   * HTN-POS pending codes `K`, `T`, `W` have no example in the docs and no scenario.
 * **Income favour (`IT`).** The format now records the holder's choice (`ITt`, `ITm`, `IT-`; SPEC 3.3).

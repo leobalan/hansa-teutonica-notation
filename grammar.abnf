@@ -66,11 +66,12 @@ marker-kind   = "EX" / "M3" / "AP" / "DV" / "A3" / "A4"
 marker        = marker-kind colour
 permanent     = "M2" [ "[" step-arg *( "," step-arg ) "]" ]
               / "DP"
-              / "P2" [ "[" place-arg [ "," place-arg ] "]" ]
+              / "P2" [ "[" freed-arg [ "," freed-arg ] "]" ]
               / "GC" "[" city ":" piece "]"
               / "PW" [ "[" place-arg [ "," place-arg ] "]" ]
 step-arg      = space ( ">" / "<>" ) space
-place-arg     = piece "@" space [ "<" space ]
+freed-arg     = piece "@" space
+place-arg     = freed-arg [ "<" space ]
 bonus         = "B" 1*BLANK marker [ "[" bonus-args "]" ]
 bonus-args    = ability                                   ; DV
               / office "," office                         ; EX

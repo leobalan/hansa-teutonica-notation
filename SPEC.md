@@ -177,7 +177,7 @@ the player draws `A3`, `DV`, and `EX`, in that order. The entries
 on Dortmund–Duisburg, and Exchange Trading Posts on Arnhem–Duisburg.
 
 Permanent markers: `+M2[STEP...]` use it (steps as in `M`); `+DP`; `+P2[p@SPACE,p@SPACE]` the freed
-pieces placed (type `p`); `+GC[CITY:p]` post in a green city; `+PW[p@SPACE<SRC,...]` pieces into Wales
+pieces from the claimed route placed (type `p`), with no `<SRC`; `+GC[CITY:p]` post in a green city; `+PW[p@SPACE<SRC,...]` pieces into Wales
 or Scotland, `<SRC` the own piece lifted when stock ran out. **Absence of `+` means the marker was
 declined or the route has none.**
 

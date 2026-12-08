@@ -182,6 +182,14 @@ void main() {
       expect(a.permanent!.args, ['t@CHE-CON.3', 'm@CHE-CON.2<LON-OXF.1']);
       expect((only('C CAL-SOU +PW') as RouteAction).permanent!.args, isEmpty);
     });
+    test('+P2 does not admit a board-sourced piece', () {
+      expectError('$hdr\n1. 1: C DAN-MAL +P2[t@HAL-WIT.1<BRA-TAN.1]\n',
+          message: 'uses pieces from the claimed route');
+      expectError(
+          '$hdr\n1. 1: C DAN-MAL +P2[t@HAL-WIT.1,t@HAL-WIT.2,t@HAL-WIT.3]\n',
+          message: 'up to two');
+    });
+
     test('+PW rejects three placements', () {
       expectError('$hdr\n1. 1: C CAL-SOU +PW[t@A-B.1,t@A-B.2,t@A-B.3]\n');
     });
