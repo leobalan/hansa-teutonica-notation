@@ -113,6 +113,17 @@ void main() {
     expect(errors('1. 2: *GOS-HIL'), contains(contains('marker placement')));
   });
 
+  test('replacement placements close a continuing turn', () {
+    const claim = '1. 2: C GOS-HIL =A3';
+    expect(errors(claim), isEmpty); // May be a live prefix or terminal.
+    expect(errors('$claim\n2. 3: I3t'), contains(contains('unplaced')));
+    expect(errors('$claim *HAM-LUB\n2. 3: I3t'), isEmpty);
+    expect(errors('$claim *HAM-LUB I3t'),
+        contains(contains('only marker placements')));
+    expect(errors('$claim C BRE-OSN =EX *HAM-LUB *HAM-LUB'),
+        contains(contains('two replacement markers')));
+  });
+
   test('favour tile needs module EF', () {
     expect(
         errors('1. 2: F DA[EXs,A3s]'), contains(contains('require module EF')));

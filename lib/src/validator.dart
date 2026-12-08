@@ -280,6 +280,7 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
             : 0,
         placed = 0;
     Item? prev;
+    final replacementRoutes = <String>{};
     // Seats holding IT that still owe an Income favour response this turn.
     var awaiting = <int>{};
     void flushAwaiting(int l, int c) {
@@ -295,6 +296,10 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
 
     for (final it in t.items) {
       final l = it.line, c = it.col;
+      if (placed > 0 && it is! Comment && it is! MarkerPlace) {
+        err('only marker placements may follow the first replacement placement',
+            l, c);
+      }
       if (it is! Comment && !(it is Response && it.isIncomeFavour)) {
         flushAwaiting(l, c);
       }
@@ -346,7 +351,12 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
             err('Exchange offices must be in the same city', l, c);
           }
         case MarkerPlace():
-          if (checkRoute(it.route, l, c, 'marker placement')) placed++;
+          if (checkRoute(it.route, l, c, 'marker placement')) {
+            placed++;
+            if (!replacementRoutes.add(it.route)) {
+              err('cannot place two replacement markers on ${it.route}', l, c);
+            }
+          }
         case Response():
           if (it.seat < 1 || it.seat > players) {
             err('response seat ${it.seat} out of range', l, c);
@@ -458,6 +468,13 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
     if (placed > draws) {
       err('turn ${t.number}: $placed marker placement(s) but only $draws draw(s)',
           t.line, t.col);
+    }
+    if (t != r.turns.last && placed < draws) {
+      err(
+          'turn ${t.number}: ${draws - placed} replacement marker(s) unplaced '
+          'before the next turn',
+          t.line,
+          t.col);
     }
   }
   return out;
