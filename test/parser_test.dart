@@ -213,7 +213,17 @@ void main() {
       expect(b.args.length, 2);
     });
     test('additional post has no args',
-        () => expect((only('B APg') as Bonus).args, isEmpty));
+        () => expectError('$hdr\n1. 1: B APg\n', message: '>> route reward'));
+    test('Move Three requires balanced pickups and drops, at most three', () {
+      for (final args in [
+        '-HAM-LUB.1',
+        '+HAM-STA.1<HAM-LUB.1',
+        '-HAM-LUB.1,-HAM-LUB.1',
+        '-HAM-LUB.1,-HAM-LUB.2,-HAM-LUB.3,-HAM-STA.1',
+      ]) {
+        expectError('$hdr\n1. 1: B M3s[$args]\n');
+      }
+    });
     test('unknown kind', () => expectError('$hdr\n1. 1: B ZZs\n'));
     test('missing colour', () => expectError('$hdr\n1. 1: B A3\n'));
     test('develop needs an ability', () => expectError('$hdr\n1. 1: B DVs\n'));

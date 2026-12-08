@@ -340,10 +340,20 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
               checkMoveArg(a, l, c);
             }
           }
-          if (kind == 'EX' &&
-              it.args.length == 2 &&
-              it.args[0].substring(0, 3) != it.args[1].substring(0, 3)) {
-            err('Exchange offices must be in the same city', l, c);
+          if (kind == 'EX' && it.args.length == 2) {
+            final left = it.args[0].split('#');
+            final right = it.args[1].split('#');
+            if (left[0] != right[0]) {
+              err('Exchange offices must be in the same city', l, c);
+            } else if (left[1].startsWith('a') || right[1].startsWith('a')) {
+              // A given additional address could be green-city or Additional
+              // Post. Resolving that origin requires replay.
+              if (board.cities[left[0]]?.green == false) {
+                err('Exchange cannot use an Additional Trading Post', l, c);
+              }
+            } else if ((int.parse(left[1]) - int.parse(right[1])).abs() != 1) {
+              err('Exchange needs two adjacent offices', l, c);
+            }
           }
         case MarkerPlace():
           if (checkRoute(it.route, l, c, 'marker placement')) placed++;

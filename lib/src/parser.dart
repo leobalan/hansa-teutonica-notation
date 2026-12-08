@@ -354,6 +354,7 @@ class _Parser {
       case 'DP':
       case 'AP':
         if (args.isNotEmpty) bad('takes no arguments');
+        if (code == 'AP') bad('is written as a >> route reward');
       case 'DV':
         if (args.length != 1 || !abilities.contains(args[0])) {
           bad('expects one ability letter, e.g. [K]');
@@ -367,6 +368,19 @@ class _Parser {
             !args.every((a) => _pickArg.hasMatch(a) || _dropArg.hasMatch(a))) {
           bad('expects pick-ups "-SPACE" and drops "+SPACE<SPACE"');
         }
+        final lifted = <String>{};
+        var pickups = 0;
+        for (final a in args) {
+          final source = a.startsWith('-') ? a.substring(1) : a.split('<').last;
+          if (a.startsWith('-')) {
+            if (++pickups > 3 || !lifted.add(source)) {
+              bad('allows at most three pickups and no duplicate held source');
+            }
+          } else if (!lifted.remove(source)) {
+            bad('a drop must name a currently held source');
+          }
+        }
+        if (lifted.isNotEmpty) bad('all picked-up pieces must be placed');
       case 'M2':
         if (!args.every(_stepArg.hasMatch))
           bad('expects steps like A.1>B.2 or A.1<>B.2');

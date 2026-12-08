@@ -113,6 +113,14 @@ void main() {
     expect(errors('1. 2: *GOS-HIL'), contains(contains('marker placement')));
   });
 
+  test('Exchange checks base office adjacency and Additional Trading Posts',
+      () {
+    expect(errors('1. 2: B EXg[HAM#1,HAM#2]'), isEmpty);
+    expect(errors('1. 2: B EXg[HAM#1,HAM#3]'), contains(contains('adjacent')));
+    expect(errors('1. 2: B EXg[HAM#a1,HAM#1]'),
+        contains(contains('Additional Trading Post')));
+  });
+
   test('favour tile needs module EF', () {
     expect(
         errors('1. 2: F DA[EXs,A3s]'), contains(contains('require module EF')));
