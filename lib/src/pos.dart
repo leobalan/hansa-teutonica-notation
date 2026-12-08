@@ -466,7 +466,10 @@ class Position {
       for (final e in f[15].split(';')) {
         final m = RegExp(r'^([1-5])=(M[1-9])$').firstMatch(e);
         if (m == null) throw err(15, 'bad mission entry $e');
-        missions[int.parse(m.group(1)!)] = m.group(2)!;
+        final seat = int.parse(m.group(1)!);
+        if (missions.containsKey(seat))
+          throw err(15, 'duplicate mission seat $seat');
+        missions[seat] = m.group(2)!;
       }
     }
     if (f[16] != 'p' && f[16] != 'o') throw err(16, 'expected p or o');

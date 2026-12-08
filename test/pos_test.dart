@@ -48,6 +48,20 @@ void main() {
 
   final registry = BoardRegistry.load('boards');
 
+  test('saved mission assignments cannot duplicate seats or cards', () {
+    final mc = sample.replaceFirst(' - 59:', ' MC 59:');
+    String withDeal(String deal) => mc.replaceFirst(' - p', ' $deal p');
+    expect(() => Position.decode(withDeal('1=M1;1=M2')),
+        throwsA(isA<PosException>()));
+    expect(
+        validatePosition(Position.decode(withDeal('1=M1;2=M1')), registry)
+            .map((d) => d.message),
+        contains(contains('dealt twice')));
+    expect(
+        validatePosition(Position.decode(withDeal('1=M1;2=M2;3=M3')), registry),
+        isEmpty);
+  });
+
   test('the sample is a valid position on its board', () {
     expect(validatePosition(Position.decode(sample), registry), isEmpty);
   });

@@ -163,10 +163,31 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
           '(found ${kinds.join(' ')})');
     }
   }
-  if (r.header('Missions') != null && !modSet.contains('MC')) {
+  final missions = r.header('Missions');
+  if (missions != null && !modSet.contains('MC')) {
     err('[Missions] requires module MC');
   }
-  if (start == null && modSet.contains('MC') && r.header('Missions') == null) {
+  if (missions != null) {
+    final seats = <int>{};
+    final cards = <String>{};
+    for (final token in missions.trim().split(RegExp(r'\s+'))) {
+      final match = RegExp(r'^([1-5])=(M[1-9])$').firstMatch(token);
+      if (match == null) {
+        err('[Missions]: invalid assignment "$token"');
+        continue;
+      }
+      final seat = int.parse(match[1]!);
+      if (seat > players) err('[Missions]: seat $seat out of range');
+      if (!seats.add(seat)) err('[Missions]: seat $seat is listed twice');
+      if (!cards.add(match[2]!))
+        err('[Missions]: card ${match[2]} is dealt twice');
+    }
+    if (seats.length < players) {
+      warn(
+          '[Missions]: incomplete deal; exact mission scoring needs all cards');
+    }
+  }
+  if (start == null && modSet.contains('MC') && missions == null) {
     warn('module MC is on but there is no [Missions] header');
   }
   if (r.header('Favours') != null) {
@@ -488,6 +509,18 @@ List<Diagnostic> validatePosition(Position p, BoardRegistry registry) {
   }
 
   if (p.seat != 0) seat(p.seat, 'active seat');
+  if (p.missions.isNotEmpty && !p.modules.contains('MC')) {
+    err('mission cards require module MC');
+  }
+  final missionCards = <String>{};
+  for (final e in p.missions.entries) {
+    seat(e.key, 'mission');
+    if (!RegExp(r'^M[1-9]$').hasMatch(e.value)) {
+      err('unknown mission card ${e.value}');
+    }
+    if (!missionCards.add(e.value))
+      err('mission card ${e.value} is dealt twice');
+  }
   for (final e in p.spaces.entries) {
     final sp = splitSpace(e.key);
     final r = board.routes[sp.route];

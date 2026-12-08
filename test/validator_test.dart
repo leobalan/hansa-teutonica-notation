@@ -113,6 +113,23 @@ void main() {
     expect(errors('1. 2: *GOS-HIL'), contains(contains('marker placement')));
   });
 
+  test('Missions validates assignments without guessing hidden cards', () {
+    final mc = hdr.replaceFirst('[Modules "-"]', '[Modules "MC"]');
+    List<Diagnostic> check(String deal) => validateRecord(
+        parseRecord('$mc[Missions "$deal"]\n\n1. 2: I3t\n'), registry);
+    expect(check('1=M1 2=M2 3=M3'), isEmpty);
+    expect(check('1=M1').single.severity, Severity.warning);
+    final bad = check('1=M1 1=M2 2=M1 3=M99 4=M3').map((d) => d.message);
+    expect(
+        bad,
+        containsAll([
+          contains('listed twice'),
+          contains('dealt twice'),
+          contains('invalid assignment'),
+          contains('out of range')
+        ]));
+  });
+
   test('favour tile needs module EF', () {
     expect(
         errors('1. 2: F DA[EXs,A3s]'), contains(contains('require module EF')));
