@@ -1,5 +1,10 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+
 import 'model.dart';
 import 'pos.dart';
+import 'syntax.dart';
 
 /// The canonical header order. Unknown tags follow, sorted alphabetically.
 const canonicalHeaderOrder = [
@@ -27,6 +32,8 @@ const canonicalHeaderOrder = [
   'Result',
 ];
 
+const _identifiedHeaderOrder = [...canonicalHeaderOrder, 'GameId', 'Checksum'];
+
 String _escape(String v) => v.replaceAll(r'\', r'\\').replaceAll('"', r'\"');
 
 /// Writes [r] in canonical form: LF line endings, one turn per line, single
@@ -35,12 +42,15 @@ String _escape(String v) => v.replaceAll(r'\', r'\\').replaceAll('"', r'\"');
 String writeRecord(GameRecord r, {bool keepCommentary = false}) {
   final b = StringBuffer();
   final known = {for (final h in r.headers) h.tag: h};
+  final order = requiresRecordIdentity(r.header('Spec'))
+      ? _identifiedHeaderOrder
+      : canonicalHeaderOrder;
   final extras = r.headers
       .map((h) => h.tag)
-      .where((t) => !canonicalHeaderOrder.contains(t))
+      .where((t) => !order.contains(t))
       .toList()
     ..sort();
-  for (final t in [...canonicalHeaderOrder, ...extras]) {
+  for (final t in [...order, ...extras]) {
     final h = known[t];
     if (h != null) b.writeln('[$t "${_escape(_canonicalValue(t, h.value))}"]');
   }
@@ -59,6 +69,46 @@ String writeRecord(GameRecord r, {bool keepCommentary = false}) {
     b.writeln();
   }
   return b.toString();
+}
+
+/// Computes the declared checksum value, including all headers except
+/// Checksum, over the canonical record without commentary.
+String recordChecksum(GameRecord record) {
+  final unsigned = GameRecord(
+      record.headers.where((h) => h.tag != 'Checksum').toList(), record.turns);
+  return 'sha256:${sha256.convert(utf8.encode(writeRecord(unsigned)))}';
+}
+
+/// Explicitly prepares a 0.2 export. The caller owns and persists [gameId];
+/// this API never assigns an ID or silently replaces an existing one.
+///
+/// An existing checksum is recalculated. Ordinary [writeRecord] preserves it
+/// so formatting an edited record does not silently approve those edits.
+GameRecord stampRecord(GameRecord record, {required String gameId}) {
+  final spec = record.header('Spec');
+  if (spec != '0.1.0-draft' && spec != identifiedRecordSpec) {
+    throw FormatException('Cannot stamp a record written for Spec "$spec"');
+  }
+  if (!gameIdRe.hasMatch(gameId)) {
+    throw const FormatException('GameId must have the form source:id');
+  }
+  final oldId = record.header('GameId');
+  if (oldId != null && oldId != gameId) {
+    throw const FormatException('Cannot replace an existing GameId');
+  }
+  final headers = [
+    const Header('Spec', identifiedRecordSpec),
+    for (final h in record.headers)
+      if (h.tag != 'Spec' && h.tag != 'GameId' && h.tag != 'Checksum') h,
+    Header('GameId', gameId),
+  ];
+  final unsigned = GameRecord(headers, record.turns,
+      leadingComments: record.leadingComments);
+  return GameRecord(
+    [...headers, Header('Checksum', recordChecksum(unsigned))],
+    record.turns,
+    leadingComments: record.leadingComments,
+  );
 }
 
 /// Writes one item (no leading space).

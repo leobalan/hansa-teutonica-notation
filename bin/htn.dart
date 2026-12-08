@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:htn/htn.dart';
@@ -11,6 +12,8 @@ Usage:
                                    Print (or with --write, rewrite) the canonical form.
   htn validate <file|-> [--boards DIR]
                                    Parse, then check the record against its board.
+  htn stamp    <file|-> --game-id SOURCE:ID
+                                   Write an identified, checksummed 0.2 export to stdout.
   htn stats    <file|-> [--boards DIR]
                                    Print counts of turns and actions.
   htn pos      <position-string>   Decode a HTN-POS string and re-encode it.
@@ -21,7 +24,7 @@ String read(String path) {
   if (path != '-') return File(path).readAsStringSync();
   final b = StringBuffer();
   String? line;
-  while ((line = stdin.readLineSync()) != null) {
+  while ((line = stdin.readLineSync(encoding: utf8)) != null) {
     b.writeln(line);
   }
   return b.toString();
@@ -46,9 +49,16 @@ int main(List<String> argv) {
   final cmd = argv.first;
   final rest = argv.skip(1).toList();
   final positional = <String>[];
+  String? gameId;
   for (var i = 0; i < rest.length; i++) {
     if (rest[i] == '--boards') {
       i++;
+    } else if (cmd == 'stamp' && rest[i] == '--game-id') {
+      if (gameId != null || i + 1 >= rest.length) {
+        stderr.writeln('stamp expects exactly one --game-id SOURCE:ID');
+        return 64;
+      }
+      gameId = rest[++i];
     } else if (!rest[i].startsWith('--') || rest[i] == '-') {
       positional.add(rest[i]);
     }
@@ -72,7 +82,7 @@ int main(List<String> argv) {
         if (rest.contains('--write') && file != '-') {
           File(file).writeAsStringSync(out);
         } else {
-          stdout.write(out);
+          stdout.add(utf8.encode(out));
         }
         return 0;
       case 'validate':
@@ -86,6 +96,15 @@ int main(List<String> argv) {
             ? 'valid (${diags.length - errors} warnings)'
             : 'invalid: $errors errors');
         return errors == 0 ? 0 : 1;
+      case 'stamp':
+        if (gameId == null || positional.length != 1) {
+          stderr.writeln('usage: htn stamp <file|-> --game-id SOURCE:ID');
+          return 64;
+        }
+        final r = stampRecord(parseRecord(read(file)), gameId: gameId);
+        stdout.add(utf8.encode(
+            writeRecord(r, keepCommentary: rest.contains('--keep-comments'))));
+        return 0;
       case 'stats':
         final r = parseRecord(read(file));
         stdout.write(stats(r));

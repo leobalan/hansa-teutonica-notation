@@ -2,6 +2,7 @@ import 'board.dart';
 import 'model.dart';
 import 'pos.dart';
 import 'syntax.dart';
+import 'writer.dart';
 
 enum Severity { error, warning }
 
@@ -36,6 +37,22 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
     err('missing [Spec] header');
   } else if (!spec.startsWith('0.')) {
     err('unsupported Spec "$spec" (this validator implements 0.x)');
+  }
+  if (requiresRecordIdentity(spec)) {
+    final gameId = r.header('GameId');
+    if (gameId == null) {
+      err('missing [GameId] header');
+    } else if (!gameIdRe.hasMatch(gameId)) {
+      err('[GameId] must have the form source:id');
+    }
+    final checksum = r.header('Checksum');
+    if (checksum == null) {
+      err('missing [Checksum] header');
+    } else if (!recordChecksumRe.hasMatch(checksum)) {
+      err('[Checksum] must be sha256: followed by 64 lowercase hex digits');
+    } else if (checksum != recordChecksum(r)) {
+      err('[Checksum] does not match the canonical record');
+    }
   }
   final boardId = r.header('Board');
   if (boardId == null) {

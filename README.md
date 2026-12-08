@@ -16,7 +16,8 @@ expansions), in the spirit of PGN for chess, plus a one-line position string (HT
 2. 1: Pt GOT-QUE.3 Dt GOT-QUE.1 -t (3: Rt GOS-QUE.1 At GOS-QUE.2)
 ```
 
-**Status: 0.1.0-draft.** Not reviewed by a maintainer yet; see [REVIEW.md](REVIEW.md).
+**Status: 0.2.0-draft.** New exports carry a stable `GameId` and a `Checksum`;
+the example above is a readable legacy record. See [SPEC.md](SPEC.md#36-game-identity-and-checksum-since-02).
 
 | What | Where |
 |---|---|
@@ -34,12 +35,14 @@ dart pub get
 dart run bin/htn.dart validate docs/examples/HT-BASE-3.htn
 dart run bin/htn.dart format   my-game.htn            # canonical form to stdout
 dart run bin/htn.dart stats    docs/examples/HT-EAST.htn
+dart run bin/htn.dart stamp    my-game.htn --game-id playhansa:abc123
 dart test
 ```
 
-Commands: `parse`, `format [--keep-comments] [--write]`, `validate [--boards DIR]`, `stats`, `pos`.
+Commands: `parse`, `format [--keep-comments] [--write]`, `validate [--boards DIR]`, `stats`, `pos`,
+and `stamp --game-id SOURCE:ID` (writes a checksummed export to stdout).
 Library entry point: `package:htn/htn.dart` (`parseRecord`, `writeRecord`, `validateRecord`,
-`BoardRegistry`, `Position`).
+`BoardRegistry`, `Position`, `stampRecord`, `recordChecksum`).
 
 ## How it was checked
 

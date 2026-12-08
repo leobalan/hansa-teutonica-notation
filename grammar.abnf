@@ -1,4 +1,4 @@
-; Hansa Teutonica Notation (HTN) - record grammar, version 0.1.0-draft
+; Hansa Teutonica Notation (HTN) - record grammar, version 0.2.0-draft
 ; ABNF per RFC 5234 / RFC 7405 (case-sensitive strings are written "x" with
 ; %s where case matters; every literal below is case-sensitive).
 ;
@@ -19,8 +19,9 @@ value         = *( %x20-21 / %x23-5B / %x5D-10FFFF / "\"" DQUOTE / "\\" )
                 ; "\"" and "\\" are the two escapes; no line breaks
 ; Known tags (SPEC.md section 3.2): Spec Board BoardVersion Players Modules
 ; Ruleset StartSeat Markers Missions Favours Position Event Site Date
-; Seat1..Seat5 Colours Clock Result. A tag may appear at most once. Unknown
-; tags are legal.
+; Seat1..Seat5 Colours Clock Result GameId Checksum. A tag may appear at most
+; once. Unknown tags are legal. GameId and Checksum are required and checked
+; by a validator since 0.2; see SPEC.md section 3.6 for their value formats.
 
 ; The value of the Position tag is one HTN-POS string: 17 fields separated by
 ; single spaces (SPEC.md section 4 defines each field).

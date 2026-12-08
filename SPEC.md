@@ -12,7 +12,8 @@ for chess. It has two layers:
 * a **position string** (section 4, "HTN-POS"): one line that captures the *public* state at one
   instant, for puzzles, tests and "resume from here".
 
-Status: draft. Nothing here is final until the maintainer has reviewed `REVIEW.md`.
+Status: draft. `0.2.0-draft` adds required game identity and integrity headers to
+new exports; `0.1.0-draft` records remain readable.
 
 ## 1. Scope and conformance
 
@@ -120,6 +121,8 @@ MUST NOT appear twice. Unknown tags MUST be preserved by writers and ignored by 
 | `Favours` | with EF | the initial display, in display order, one tile per seat |
 | `Position` | no | an HTN-POS string (section 4) the record starts from, instead of the standard setup (3.5) |
 | `Event`, `Site`, `Date`, `Seat1`..`Seat5`, `Colours`, `Clock`, `Result` | no | free text; names, colours, time controls, result |
+| `GameId` | yes since 0.2 | stable exporter-assigned game identifier (3.6) |
+| `Checksum` | yes since 0.2 | SHA-256 of the canonical record (3.6) |
 
 Players are **seats 1-5**. Seat colours are an optional header (`Colours "1=red 2=blue"`), never part
 of movetext, so a record is independent of how a table happened to seat people.
@@ -225,8 +228,8 @@ one way to write a game).
 Two records that describe the same game MUST have the same canonical form. The canonical writer:
 
 1. emits headers in this order: `Spec Board BoardVersion Players Modules Ruleset StartSeat Markers
-   Missions Favours Position Event Site Date Seat1..Seat5 Colours Clock Result`, then unknown tags sorted
-   alphabetically; omits absent tags; one per line;
+   Missions Favours Position Event Site Date Seat1..Seat5 Colours Clock Result`, then (since 0.2)
+   `GameId Checksum`, then unknown tags sorted alphabetically; omits absent tags; one per line;
 2. normalises list-valued headers: `Markers` and `Missions` sorted, single spaces; `Favours` keeps
    display order; `Position` is re-encoded in the canonical HTN-POS spelling;
 3. writes a blank line, then one line per turn: `N. S:` followed by items separated by a single
@@ -263,6 +266,67 @@ setup. It makes a snippet - a puzzle, a test case, an example of one rare move -
 
 10. 2: Pt GOT-QUE.2 Pt GOT-QUE.3
 11. 3: I3t
+```
+
+### 3.6 Game identity and checksum (since 0.2)
+
+An exporter MUST write both headers in new `0.2.0-draft` records, including
+partial records and records that start from a `[Position]`. This does not change
+the standalone HTN-POS string. Older `0.1.0-draft` records still validate using
+their original rules and header ordering; these two names were not standardized
+in that version.
+
+**GameId** has the form `source:id`. The source is a namespace the exporter
+controls: a lowercase ASCII letter or digit followed by zero or more lowercase
+ASCII letters, digits, dots, underscores, or hyphens. The ID starts with an ASCII
+letter or digit; subsequent characters may also include dots, underscores,
+hyphens, or tildes. IDs are case-sensitive. An exporter MUST assign one ID per
+game and persist it across partial exports, corrections, and the final record.
+Distinct games within a source MUST get distinct IDs, even if they contain the
+same moves. A conforming reader cannot check uniqueness across files by inspecting
+one file alone.
+
+**Checksum** has the form `sha256:` followed by 64 lowercase hexadecimal digits.
+To compute it:
+
+1. Omit the entire `Checksum` header, even if one is already present.
+2. Write the record in the canonical form defined for its `Spec` (3.4), without
+   comments or annotation glyphs. Include `GameId`, all other headers (including
+   unknown ones), and all turns. Keep the final LF.
+3. Hash those UTF-8 bytes with SHA-256, with no byte order mark.
+
+A validator MUST reject a missing header, a malformed value, or a digest that
+does not match. A formatter preserves an existing checksum; it does not silently
+replace it after edits. Exporters explicitly recompute it when exporting changed
+content. Changes only to line endings, insignificant formatting, comments, or
+annotation glyphs leave the digest unchanged. The checksum is neither a signature
+nor a revision number: it does not identify the publisher or tell which of two
+different exports is newer. Before trusting a checksum for deduplication, verify
+it against the record.
+
+#### Test vector
+
+The following partial export is already canonical. To hash it, remove only
+the checksum line; retain the blank line before the first turn and the final LF.
+
+```htn
+[Spec "0.2.0-draft"]
+[Board "HT-BASE-3"]
+[BoardVersion "1"]
+[Players "3"]
+[Modules "-"]
+[Markers "BRE-OSN=EXg GOS-HIL=APg LUN-PER=M3g"]
+[GameId "playhansa:abc123"]
+[Checksum "sha256:2cc92c4320fcce52577381f20872fe4dfcafb206a243a0c2d4cb9ccb130a684a"]
+
+1. 1: Pt GOT-QUE.1
+```
+
+Append the next turn, shown below, without changing the ID. The new checksum
+is `sha256:cf253ecb4332dc572b2f02e76f2dd24daaa1afd64747cfca2e701d64049f00cb`.
+
+```htn HT-BASE-3
+2. 2: Pt HAM-LUB.1
 ```
 
 ## 4. HTN-POS: one-line positions
@@ -405,4 +469,4 @@ From `HT-EAST.htn`, an Exchange marker and a displacement in one turn:
 
 * Errors: `HtnParseException(message, line, column)`, 1-based.
 * CLI (`dart run bin/htn.dart`): `parse`, `format [--keep-comments] [--write]`, `validate
-  [--boards DIR]`, `stats`, `pos`.
+  [--boards DIR]`, `stats`, `pos`, `stamp --game-id SOURCE:ID`.
