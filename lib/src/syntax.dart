@@ -23,6 +23,10 @@ const favourTiles = {'DA', 'XA', 'IT', 'DC', 'CS', 'AS'};
 /// Ability letters.
 const abilities = {'A', 'P', 'B', 'K', 'L'};
 
+const htnSpecVersion = '0.1.0-draft';
+final htnSpecVersionRe =
+    RegExp(r'^(0|[1-9][0-9]*)\.[0-9]+(?:\.[0-9]+)?(?:-[a-zA-Z0-9.-]+)?$');
+
 /// Annotation glyphs, longest first.
 const annotations = ['!!', '??', '!?', '?!', '!', '?'];
 

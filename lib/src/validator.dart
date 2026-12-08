@@ -34,8 +34,10 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
   final spec = r.header('Spec');
   if (spec == null) {
     err('missing [Spec] header');
-  } else if (!spec.startsWith('0.')) {
+  } else if (htnSpecVersionRe.firstMatch(spec)?[1] != '0') {
     err('unsupported Spec "$spec" (this validator implements 0.x)');
+  } else if (spec != htnSpecVersion) {
+    warn(r.specVersionWarning!);
   }
   final boardId = r.header('Board');
   if (boardId == null) {

@@ -24,6 +24,13 @@ void main() {
         isEmpty);
   });
 
+  test('validate warns for a different 0.x Spec', () {
+    final rec = parseRecord(hdr.replaceFirst('0.1.0-draft', '0.2'));
+    final warning = validateRecord(rec, registry).single;
+    expect(warning.severity, Severity.warning);
+    expect(warning.message, contains('0.2'));
+  });
+
   test('unknown board', () {
     expect(errors('', header: hdr.replaceFirst('HT-BASE-3', 'HT-NOPE')),
         isNotEmpty);
