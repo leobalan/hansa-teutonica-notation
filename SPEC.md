@@ -264,6 +264,15 @@ setup. It makes a snippet - a puzzle, a test case, an example of one rare move -
 * Markers waiting in the queue (field 6) may be placed with `*` in the first turn.
 * Hidden information stays hidden: the position gives only the count of each silver marker kind.
 
+Two self-contained examples show what a setup alone would leave implicit:
+
+* [A 19-action turn](test/scenarios/interleaved-bonus-actions.htn) starts with five base
+  actions and four unused action markers. The last marker is used after action 15.
+* [A displacement response](test/scenarios/displace-extra-first.htn) starts with just one
+  empty adjacent space. The record preserves the extra merchant placement before the trader's
+  relocation; the following Income closes the response. This illustrates notation, not a
+  ruling on placement order.
+
 ```htn
 [Spec "0.1.0-draft"]
 [Board "HT-BASE-3"]

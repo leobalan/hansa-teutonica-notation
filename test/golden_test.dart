@@ -81,10 +81,17 @@ void main() {
 
   test('scenario preserves four interleaved action markers in a 19-action turn',
       () {
-    // A turn excerpt: five base actions and two held markers of each kind.
     final rec =
         parseRecord(read('test/scenarios/interleaved-bonus-actions.htn'));
     final roundTripped = parseRecord(writeRecord(rec));
+    final start = roundTripped.startPosition!;
+    final player = start.players.first;
+    expect(registry[start.board]!.tracks['A']![player.levels.first - 1], 5);
+    expect(start.held[1]!.where((m) => !m.used).map((m) => m.marker),
+        unorderedEquals(['A3s', 'A3s', 'A4s', 'A4s']));
+    expect(player.traders, 3);
+    expect(start.pile.keys, isNot(contains('A3')));
+    expect(start.pile.keys, isNot(contains('A4')));
     final markerUses = <(int, String)>[];
     var paidActions = 0;
     for (final item in roundTripped.turns.single.items) {
@@ -104,10 +111,29 @@ void main() {
   });
 
   test('extra-first displacement preserves piece and destination order', () {
-    // Turn excerpt: the extra merchant takes the last nearby spot before
-    // the displaced trader moves to a route one step farther out.
+    // Test recorded order, not whether a rules engine permits this choice.
     final rec = parseRecord(read('test/scenarios/displace-extra-first.htn'));
-    final items = parseRecord(writeRecord(rec)).turns.single.items;
+    final roundTripped = parseRecord(writeRecord(rec));
+    final start = roundTripped.startPosition!;
+    expect(start.spaces['GOT-QUE.1'], const PosPiece(2, 't'));
+    expect(start.players[1].levels.last, 2); // A second merchant is available.
+    final nearby = [
+      for (final route in registry[start.board]!.routes.values)
+        if (route.id != 'GOT-QUE' &&
+            [route.a, route.b].any({'GOT', 'QUE'}.contains))
+          for (var i = 1; i <= route.spaces; i++)
+            if (!start.spaces.containsKey('${route.id}.$i')) '${route.id}.$i',
+    ];
+    expect(nearby, ['GOS-QUE.1']);
+    expect(start.spaces['GOS-HIL.1'], isNull);
+    final items = roundTripped.turns.single.items;
+    expect(items.last, isA<Income>()); // Not a live, unfinished response.
+    final withoutRelocation =
+        writeRecord(rec).replaceFirst(' Rt GOS-HIL.1', '');
+    expect(
+        validateRecord(parseRecord(withoutRelocation), registry)
+            .any((d) => d.message.contains('exactly one R')),
+        isTrue);
     final response = items.whereType<Response>().single;
     expect(response.seat, 2);
     expect(
