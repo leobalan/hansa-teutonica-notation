@@ -40,9 +40,9 @@ class GameRecord {
   String? get specVersionWarning {
     final spec = header('Spec');
     if (spec == null ||
-        spec == htnSpecVersion ||
+        supportedRecordSpecs.contains(spec) ||
         htnSpecVersionRe.firstMatch(spec)?[1] != '0') return null;
-    return 'Spec "$spec" differs from supported $htnSpecVersion';
+    return 'Spec "$spec" differs from supported ${supportedRecordSpecs.join(', ')}';
   }
 
   /// The position the record starts from (the `Position` header), or `null`

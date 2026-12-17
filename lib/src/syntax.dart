@@ -11,6 +11,16 @@ final routeRe = RegExp('^$routePat\$');
 final spaceRe = RegExp('^$spacePat\$');
 final officeRe = RegExp('^$officePat\$');
 
+/// First draft with dedicated canonical positions for the optional headers.
+const identifiedRecordSpec = '0.2.0-draft';
+final gameIdRe = RegExp(r'^[a-z0-9][a-z0-9._-]*:[A-Za-z0-9][A-Za-z0-9._~-]*$');
+final recordChecksumRe = RegExp(r'^sha256:[0-9a-f]{64}$');
+
+bool usesIdentityHeaderOrder(String? spec) {
+  final match = RegExp(r'^0\.([0-9]+)(?:\.|-|$)').firstMatch(spec ?? '');
+  return (int.tryParse(match?[1] ?? '') ?? 0) >= 2;
+}
+
 /// Ordinary (gold/silver) marker kinds.
 const markerKinds = {'EX', 'M3', 'AP', 'DV', 'A3', 'A4'};
 
@@ -24,6 +34,7 @@ const favourTiles = {'DA', 'XA', 'IT', 'DC', 'CS', 'AS'};
 const abilities = {'A', 'P', 'B', 'K', 'L'};
 
 const htnSpecVersion = '0.1.0-draft';
+const supportedRecordSpecs = {htnSpecVersion, identifiedRecordSpec};
 final htnSpecVersionRe =
     RegExp(r'^(0|[1-9][0-9]*)\.[0-9]+(?:\.[0-9]+)?(?:-[a-zA-Z0-9.-]+)?$');
 
