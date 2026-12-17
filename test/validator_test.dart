@@ -24,6 +24,13 @@ void main() {
         isEmpty);
   });
 
+  test('validate warns for a different 0.x Spec', () {
+    final rec = parseRecord(hdr.replaceFirst('0.1.0-draft', '0.2'));
+    final warning = validateRecord(rec, registry).single;
+    expect(warning.severity, Severity.warning);
+    expect(warning.message, contains('0.2'));
+  });
+
   test('unknown board', () {
     expect(errors('', header: hdr.replaceFirst('HT-BASE-3', 'HT-NOPE')),
         isNotEmpty);
@@ -111,6 +118,25 @@ void main() {
 
   test('more marker placements than draws', () {
     expect(errors('1. 2: *GOS-HIL'), contains(contains('marker placement')));
+  });
+
+  test('East: a replacement cannot be placed on a permanent-marker route', () {
+    final h = hdr.replaceFirst('HT-BASE-3', 'HT-EAST').replaceFirst(
+        RegExp(r'\[Markers.*\]'),
+        '[Markers "ALL-BRN=M3g BRA-TAN=EXg KUL-STT=APg"]');
+    expect(errors('1. 2: C BRA-TAN =A3 *MAL-STR', header: h),
+        ['marker placement: MAL-STR already has a permanent bonus marker']);
+    expect(errors('1. 2: C BRA-TAN =A3 *HAL-MAG', header: h), isEmpty);
+  });
+
+  test('Britannia: a replacement cannot be placed on a permanent-marker route',
+      () {
+    final h = hdr.replaceFirst('HT-BASE-3', 'HT-BRIT-3').replaceFirst(
+        RegExp(r'\[Markers.*\]'),
+        '[Markers "COV-NOT=APg LAN-RIC=EXg SAL-SOU=M3g"]');
+    expect(errors('1. 2: C SAL-SOU =A3 *CAL-CTB', header: h),
+        ['marker placement: CAL-CTB already has a permanent bonus marker']);
+    expect(errors('1. 2: C SAL-SOU =A3 *DUR-YOR', header: h), isEmpty);
   });
 
   test('Missions validates assignments without guessing hidden cards', () {

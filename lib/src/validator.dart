@@ -34,8 +34,10 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
   final spec = r.header('Spec');
   if (spec == null) {
     err('missing [Spec] header');
-  } else if (!spec.startsWith('0.')) {
+  } else if (htnSpecVersionRe.firstMatch(spec)?[1] != '0') {
     err('unsupported Spec "$spec" (this validator implements 0.x)');
+  } else if (spec != htnSpecVersion) {
+    warn(r.specVersionWarning!);
   }
   final boardId = r.header('Board');
   if (boardId == null) {
@@ -367,7 +369,13 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
             err('Exchange offices must be in the same city', l, c);
           }
         case MarkerPlace():
-          if (checkRoute(it.route, l, c, 'marker placement')) placed++;
+          if (checkRoute(it.route, l, c, 'marker placement')) {
+            placed++;
+            if (routes[it.route]!.permanentMarker != null) {
+              err('marker placement: ${it.route} already has a permanent bonus marker',
+                  l, c);
+            }
+          }
         case Response():
           if (it.seat < 1 || it.seat > players) {
             err('response seat ${it.seat} out of range', l, c);
@@ -509,6 +517,44 @@ List<Diagnostic> validatePosition(Position p, BoardRegistry registry) {
   }
 
   if (p.seat != 0) seat(p.seat, 'active seat');
+  if (p.over != (p.seat == 0)) {
+    err('active seat must be 0 exactly when the game is over');
+  }
+  final playerSeats = p.players.map((player) => player.seat).toSet();
+  if (playerSeats.length != n ||
+      !List.generate(n, (i) => i + 1).every(playerSeats.contains)) {
+    err('player entries must contain each seat from 1 to $n exactly once');
+  }
+  for (final player in p.players) {
+    const ids = ['A', 'P', 'B', 'K', 'L'];
+    if (player.levels.length != ids.length) {
+      err('seat ${player.seat}: expected five ability levels');
+      continue;
+    }
+    for (var i = 0; i < ids.length; i++) {
+      final track = board.tracks[ids[i]];
+      final level = player.levels[i];
+      if (level < 1 || (track != null && level > track.length)) {
+        err('seat ${player.seat}: invalid ${ids[i]} ability level $level');
+      }
+    }
+  }
+  for (final pending in p.queue) {
+    final parts = pending.split(':');
+    final who = int.tryParse(parts.first);
+    if (parts.length != 2 || who == null) {
+      err('invalid pending marker $pending');
+      continue;
+    }
+    seat(who, 'marker queue');
+    if (parts[1] != '??' && !markerKinds.contains(parts[1])) {
+      err('unknown queued marker ${parts[1]}');
+    }
+  }
+  if (p.pending.startsWith('D') && p.pending.length > 1) {
+    final responder = int.tryParse(p.pending[1]);
+    if (responder != null) seat(responder, 'pending displacement');
+  }
   if (p.missions.isNotEmpty && !p.modules.contains('MC')) {
     err('mission cards require module MC');
   }
