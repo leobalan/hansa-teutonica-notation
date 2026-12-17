@@ -34,8 +34,10 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
   final spec = r.header('Spec');
   if (spec == null) {
     err('missing [Spec] header');
-  } else if (!spec.startsWith('0.')) {
+  } else if (htnSpecVersionRe.firstMatch(spec)?[1] != '0') {
     err('unsupported Spec "$spec" (this validator implements 0.x)');
+  } else if (spec != htnSpecVersion) {
+    warn(r.specVersionWarning!);
   }
   final boardId = r.header('Board');
   if (boardId == null) {
@@ -163,10 +165,31 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
           '(found ${kinds.join(' ')})');
     }
   }
-  if (r.header('Missions') != null && !modSet.contains('MC')) {
+  final missions = r.header('Missions');
+  if (missions != null && !modSet.contains('MC')) {
     err('[Missions] requires module MC');
   }
-  if (start == null && modSet.contains('MC') && r.header('Missions') == null) {
+  if (missions != null) {
+    final seats = <int>{};
+    final cards = <String>{};
+    for (final token in missions.trim().split(RegExp(r'\s+'))) {
+      final match = RegExp(r'^([1-5])=(M[1-9])$').firstMatch(token);
+      if (match == null) {
+        err('[Missions]: invalid assignment "$token"');
+        continue;
+      }
+      final seat = int.parse(match[1]!);
+      if (seat > players) err('[Missions]: seat $seat out of range');
+      if (!seats.add(seat)) err('[Missions]: seat $seat is listed twice');
+      if (!cards.add(match[2]!))
+        err('[Missions]: card ${match[2]} is dealt twice');
+    }
+    if (seats.length < players) {
+      warn(
+          '[Missions]: incomplete deal; exact mission scoring needs all cards');
+    }
+  }
+  if (start == null && modSet.contains('MC') && missions == null) {
     warn('module MC is on but there is no [Missions] header');
   }
   Set<String>? availableFavours;
@@ -255,6 +278,16 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
     }
   }
 
+  void checkTransition(String from, String to, int line, int col,
+      {required bool sameCountry}) {
+    final origin = routes[splitSpace(from).route]?.country;
+    final destination = routes[splitSpace(to).route]?.country;
+    if (origin == null || destination == null) return;
+    if (origin != destination && (sameCountry || destination != 'E')) {
+      err('Britannia: illegal country transition from $from to $to', line, col);
+    }
+  }
+
   var expectedTurn = startTurn;
   // tile -> seat that holds it; a [Position] start may already hold tiles.
   final favourHolder = <String, int>{
@@ -287,6 +320,20 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
             : 0,
         placed = 0;
     Item? prev;
+    Displace? openDisplacement;
+    int? respondingSeat;
+    var relocations = 0;
+    var declinedExtras = false;
+    void finishDisplacement() {
+      final d = openDisplacement;
+      if (d != null && relocations != 1) {
+        err('a completed displacement needs exactly one R relocation', d.line,
+            d.col);
+      }
+      openDisplacement = null;
+    }
+
+    final replacementRoutes = <String>{};
     var boughtFavour = false;
     // Seats holding IT that still owe an Income favour response this turn.
     var awaiting = <int>{};
@@ -303,6 +350,13 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
 
     for (final it in t.items) {
       final l = it.line, c = it.col;
+      if (it is! Comment && !(it is Response && !it.isIncomeFavour)) {
+        finishDisplacement();
+      }
+      if (placed > 0 && it is! Comment && it is! MarkerPlace) {
+        err('only marker placements may follow the first replacement placement',
+            l, c);
+      }
       if (boughtFavour && it is! Comment) {
         warn('no gameplay may follow a Favour purchase in the same turn', l, c);
       }
@@ -322,10 +376,18 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
           checkSpace(it.space, l, c, piece: it.piece);
         case Displace():
           checkSpace(it.space, l, c, piece: it.piece);
+          openDisplacement = it;
+          respondingSeat = null;
+          relocations = 0;
+          declinedExtras = false;
         case Move():
           for (final s in it.steps) {
             checkSpace(s.from, l, c);
             checkSpace(s.to, l, c);
+            checkTransition(s.from, s.to, l, c, sameCountry: false);
+            if (s.swap) {
+              checkTransition(s.to, s.from, l, c, sameCountry: false);
+            }
           }
         case Favour():
           if (!modSet.contains('EF'))
@@ -361,6 +423,10 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
               if (officeRe.hasMatch(a)) checkOffice(a, l, c);
             } else if (kind == 'M3') {
               checkMoveArg(a, l, c);
+              if (a.startsWith('+')) {
+                final ends = a.substring(1).split('<');
+                checkTransition(ends[1], ends[0], l, c, sameCountry: true);
+              }
             }
           }
           if (kind == 'EX' &&
@@ -369,7 +435,24 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
             err('Exchange offices must be in the same city', l, c);
           }
         case MarkerPlace():
-          if (checkRoute(it.route, l, c, 'marker placement')) placed++;
+          if (checkRoute(it.route, l, c, 'marker placement')) {
+            placed++;
+            if (routes[it.route]!.permanentMarker != null) {
+              err('marker placement: ${it.route} already has a permanent bonus marker',
+                  l, c);
+            }
+            if (!replacementRoutes.add(it.route)) {
+              err('cannot place two replacement markers on ${it.route}', l, c);
+            }
+            final country = routes[it.route]!.country;
+            if (country == 'W' || country == 'S') {
+              err(
+                  'Britannia: replacement markers cannot be placed on Welsh '
+                  'or Scottish routes (${it.route})',
+                  l,
+                  c);
+            }
+          }
         case Response():
           if (it.seat < 1 || it.seat > players) {
             err('response seat ${it.seat} out of range', l, c);
@@ -399,9 +482,27 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
                     l, c);
               }
             }
-          } else if (prev is! Displace && prev is! Response ||
-              (prev is Response && prev.isIncomeFavour)) {
-            err('a response must follow a displacement (D)', l, c);
+          } else {
+            if (openDisplacement == null) {
+              err('a response must follow a displacement (D)', l, c);
+            } else {
+              respondingSeat ??= it.seat;
+              if (respondingSeat != it.seat) {
+                err('one seat must answer the entire displacement', l, c);
+              }
+              for (final step in it.steps) {
+                if (step.kind == 'R') {
+                  if (++relocations > 1) {
+                    err('a displacement can only relocate one displaced piece',
+                        l, c);
+                  }
+                } else if (declinedExtras) {
+                  err('no extra placements are allowed after A-', l, c);
+                } else if (step.kind == '-') {
+                  declinedExtras = true;
+                }
+              }
+            }
           }
           for (final s in it.steps) {
             if (s.space != null) checkSpace(s.space!, l, c, piece: s.piece);
@@ -471,16 +572,36 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
                 }
               } else {
                 checkMoveArg(a, l, c);
+                if (perm.code == 'M2') {
+                  final ends = a.split(RegExp(r'<>|>'));
+                  checkTransition(ends[0], ends[1], l, c, sameCountry: true);
+                } else if (perm.code == 'PW') {
+                  final target = a.substring(2).split('<').first;
+                  final country = routes[splitSpace(target).route]?.country;
+                  if (country != null && country != 'W' && country != 'S') {
+                    err('Britannia: +PW must place pieces in Wales or Scotland',
+                        l, c);
+                  }
+                }
               }
             }
           }
       }
       prev = it;
     }
+    // The last turn can be a live prefix; a later turn closes this response.
+    if (t != r.turns.last) finishDisplacement();
     flushAwaiting(t.line, t.col);
     if (placed > draws) {
       err('turn ${t.number}: $placed marker placement(s) but only $draws draw(s)',
           t.line, t.col);
+    }
+    if (t != r.turns.last && placed < draws) {
+      err(
+          'turn ${t.number}: ${draws - placed} replacement marker(s) unplaced '
+          'before the next turn',
+          t.line,
+          t.col);
     }
   }
   return out;
@@ -511,6 +632,56 @@ List<Diagnostic> validatePosition(Position p, BoardRegistry registry) {
   }
 
   if (p.seat != 0) seat(p.seat, 'active seat');
+  if (p.over != (p.seat == 0)) {
+    err('active seat must be 0 exactly when the game is over');
+  }
+  final playerSeats = p.players.map((player) => player.seat).toSet();
+  if (playerSeats.length != n ||
+      !List.generate(n, (i) => i + 1).every(playerSeats.contains)) {
+    err('player entries must contain each seat from 1 to $n exactly once');
+  }
+  for (final player in p.players) {
+    const ids = ['A', 'P', 'B', 'K', 'L'];
+    if (player.levels.length != ids.length) {
+      err('seat ${player.seat}: expected five ability levels');
+      continue;
+    }
+    for (var i = 0; i < ids.length; i++) {
+      final track = board.tracks[ids[i]];
+      final level = player.levels[i];
+      if (level < 1 || (track != null && level > track.length)) {
+        err('seat ${player.seat}: invalid ${ids[i]} ability level $level');
+      }
+    }
+  }
+  for (final pending in p.queue) {
+    final parts = pending.split(':');
+    final who = int.tryParse(parts.first);
+    if (parts.length != 2 || who == null) {
+      err('invalid pending marker $pending');
+      continue;
+    }
+    seat(who, 'marker queue');
+    if (parts[1] != '??' && !markerKinds.contains(parts[1])) {
+      err('unknown queued marker ${parts[1]}');
+    }
+  }
+  if (p.pending.startsWith('D') && p.pending.length > 1) {
+    final responder = int.tryParse(p.pending[1]);
+    if (responder != null) seat(responder, 'pending displacement');
+  }
+  if (p.missions.isNotEmpty && !p.modules.contains('MC')) {
+    err('mission cards require module MC');
+  }
+  final missionCards = <String>{};
+  for (final e in p.missions.entries) {
+    seat(e.key, 'mission');
+    if (!RegExp(r'^M[1-9]$').hasMatch(e.value)) {
+      err('unknown mission card ${e.value}');
+    }
+    if (!missionCards.add(e.value))
+      err('mission card ${e.value} is dealt twice');
+  }
   for (final e in p.spaces.entries) {
     final sp = splitSpace(e.key);
     final r = board.routes[sp.route];

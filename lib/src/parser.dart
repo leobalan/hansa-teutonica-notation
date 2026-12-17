@@ -76,6 +76,11 @@ class _Parser {
         final value = m
             .group(2)!
             .replaceAllMapped(RegExp(r'\\(["\\])'), (x) => x.group(1)!);
+        if (tag == 'Spec') {
+          final version = htnSpecVersionRe.firstMatch(value);
+          if (version == null) fail('invalid Spec version "$value"', p);
+          if (version[1] != '0') fail('unsupported Spec "$value"', p);
+        }
         headers.add(Header(tag, value));
         p = m.end;
       } else {
@@ -374,6 +379,9 @@ class _Parser {
       case 'PW':
         if (args.length > 2 || !args.every(_placeArg.hasMatch)) {
           bad('expects up to two placements like t@LUB-HAM.1');
+        }
+        if (code == 'P2' && args.any((a) => a.contains('<'))) {
+          bad('uses pieces from the claimed route, not an explicit board source');
         }
       case 'GC':
         if (args.length != 1 || !RegExp('^$cityPat:[tm]\$').hasMatch(args[0])) {

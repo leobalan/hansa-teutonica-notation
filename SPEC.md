@@ -177,7 +177,7 @@ the player draws `A3`, `DV`, and `EX`, in that order. The entries
 on Dortmund–Duisburg, and Exchange Trading Posts on Arnhem–Duisburg.
 
 Permanent markers: `+M2[STEP...]` use it (steps as in `M`); `+DP`; `+P2[p@SPACE,p@SPACE]` the freed
-pieces placed (type `p`); `+GC[CITY:p]` post in a green city; `+PW[p@SPACE<SRC,...]` pieces into Wales
+pieces from the claimed route placed (type `p`), with no `<SRC`; `+GC[CITY:p]` post in a green city; `+PW[p@SPACE<SRC,...]` pieces into Wales
 or Scotland, `<SRC` the own piece lifted when stock ran out. **Absence of `+` means the marker was
 declined or the route has none.**
 
@@ -352,6 +352,14 @@ The reference package exposes this as `Position.officeLine` and `Position.contro
 Route ids inside a position obey the same rule as everywhere (alphabetical city codes); a decoder
 rejects `LUB-HAM`. `validatePosition` additionally checks that every route, space, city and office
 exists on the named board.
+
+Structural validation is not proof that a snapshot can resume play. The
+`[Position]` start currently accepts only between-action snapshots (3.5).
+Pending choices such as an Income Favour response are not resumable from a
+standalone HTN-POS in this version; to inspect that boundary, replay the
+complete preceding record with a rules engine. A future resume extension
+would need to identify the pending responder and choice, not infer them
+from the active seat alone.
 
 ### Reading a few lines (from `HT-BASE-3.htn`)
 

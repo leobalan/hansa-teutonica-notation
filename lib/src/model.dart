@@ -2,6 +2,7 @@
 library;
 
 import 'pos.dart';
+import 'syntax.dart';
 
 /// A header tag pair, e.g. `[Board "HT-BASE-3"]`.
 class Header {
@@ -34,6 +35,15 @@ class GameRecord {
   }
 
   int get players => int.tryParse(header('Players') ?? '') ?? 0;
+
+  /// Compatibility diagnostic for a readable but different 0.x version.
+  String? get specVersionWarning {
+    final spec = header('Spec');
+    if (spec == null ||
+        spec == htnSpecVersion ||
+        htnSpecVersionRe.firstMatch(spec)?[1] != '0') return null;
+    return 'Spec "$spec" differs from supported $htnSpecVersion';
+  }
 
   /// The position the record starts from (the `Position` header), or `null`
   /// when it starts from the standard setup. Throws [PosException] when the
