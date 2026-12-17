@@ -1,5 +1,6 @@
 import 'model.dart';
 import 'pos.dart';
+import 'syntax.dart';
 
 /// The canonical header order. Unknown tags follow, sorted alphabetically.
 const canonicalHeaderOrder = [
@@ -11,6 +12,7 @@ const canonicalHeaderOrder = [
   'Ruleset',
   'StartSeat',
   'Markers',
+  'SilverPool',
   'Missions',
   'Favours',
   'Position',
@@ -81,7 +83,7 @@ String _item(Item it) {
       final m = it.merchants > 0 ? '${it.merchants}m' : '';
       return 'I$t$m';
     case Place():
-      return 'P${it.piece} ${it.space}';
+      return 'P${it.piece} ${it.space}${it.pay == null ? '' : ' [BP=${it.pay}]'}';
     case Displace():
       return 'D${it.piece} ${it.space} -${it.pay}';
     case Move():
@@ -104,6 +106,7 @@ String _item(Item it) {
           switch (s.kind) {
             'R' => 'R${s.piece} ${s.space}',
             'I' => 'IT${s.piece ?? '-'}',
+            'T' => 'TR${s.piece ?? '-'}',
             'A' =>
               'A${s.piece} ${s.space}${s.from != null ? '<${s.from}' : ''}',
             _ => 'A-',
@@ -120,6 +123,12 @@ String _item(Item it) {
 String _canonicalValue(String tag, String value) {
   final parts = value.trim().split(RegExp(r'\s+'));
   switch (tag) {
+    case 'SilverPool':
+      try {
+        return writeSilverCounts(parseSilverCounts(value));
+      } on FormatException {
+        return value; // Keep malformed input visible to the validator.
+      }
     case 'Markers':
     case 'Missions':
       return (parts..sort()).join(' ');

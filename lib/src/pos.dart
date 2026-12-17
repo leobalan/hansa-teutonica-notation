@@ -3,6 +3,9 @@ library;
 
 import 'syntax.dart';
 
+/// One deployed promo plus its owner's committed trader. Not a collectible.
+typedef RouteEffect = ({String route, String kind, int owner});
+
 /// Thrown when an HTN-POS string is malformed.
 class PosException implements FormatException {
   @override
@@ -166,6 +169,9 @@ class Position {
   /// Route -> marker (kind+colour) lying next to it.
   Map<String, String> boardMarkers;
 
+  /// Multiple effects may share a route and owner.
+  List<RouteEffect> effects;
+
   /// Silver marker kind -> number left in the hidden pile.
   Map<String, int> pile;
   List<String> favourDisplay;
@@ -196,6 +202,7 @@ class Position {
     this.players = const [],
     this.held = const {},
     this.boardMarkers = const {},
+    this.effects = const [],
     this.pile = const {},
     this.favourDisplay = const [],
     this.favourOwned = const {},
@@ -293,10 +300,13 @@ class Position {
       final hs = held[s] ?? const [];
       return '$s=${hs.isEmpty ? '-' : hs.map((h) => h.toString()).join(',')}';
     }).join(';'));
-    final bm = boardMarkers.keys.toList()..sort();
-    f.add(bm.isEmpty ? '-' : bm.map((r) => '$r=${boardMarkers[r]}').join(','));
-    final pk = pile.keys.where((k) => pile[k]! > 0).toList()..sort();
-    f.add(pk.isEmpty ? '-' : pk.map((k) => '$k${pile[k]}').join(','));
+    final bm = [
+      for (final e in boardMarkers.entries) '${e.key}=${e.value}',
+      for (final e in effects) '${e.route}=${e.kind}${e.owner}',
+    ]..sort();
+    f.add(bm.isEmpty ? '-' : bm.join(','));
+    final counts = writeSilverCounts(pile);
+    f.add(counts.isEmpty ? '-' : counts);
     final disp = favourDisplay.isEmpty ? '-' : favourDisplay.join(',');
     final own = seats.map((s) {
       final t = favourOwned[s] ?? const [];
@@ -428,6 +438,8 @@ class Position {
     for (final e in f[11].split(';')) {
       final m = RegExp(r'^([1-5])=(.+)$').firstMatch(e);
       if (m == null) throw err(11, 'bad held entry $e');
+      if (held.containsKey(int.parse(m[1]!)))
+        throw err(11, 'duplicate held seat $e');
       final list = <HeldMarker>[];
       if (m.group(2) != '-') {
         for (final h in m.group(2)!.split(',')) {
@@ -440,20 +452,30 @@ class Position {
       held[int.parse(m.group(1)!)] = list;
     }
     final boardMarkers = <String, String>{};
+    final effects = <RouteEffect>[];
     if (f[12] != '-') {
       for (final e in f[12].split(',')) {
+        final effect = RegExp('^($routePat)=(TR|BL)([1-5])\$').firstMatch(e);
+        if (effect != null) {
+          effects.add((
+            route: effect[1]!,
+            kind: effect[2]!,
+            owner: int.parse(effect[3]!)
+          ));
+          continue;
+        }
         final m = RegExp('^($routePat)=([A-Z0-9]{2}[gs])\$').firstMatch(e);
-        if (m == null) throw err(12, 'bad board marker $e');
+        if (m == null || !isMarker(m[2]!)) throw err(12, 'bad board marker $e');
+        if (boardMarkers.containsKey(m[1]))
+          throw err(12, 'duplicate collectible $e');
         boardMarkers[m.group(1)!] = m.group(2)!;
       }
     }
-    final pile = <String, int>{};
-    if (f[13] != '-') {
-      for (final e in f[13].split(',')) {
-        final m = RegExp(r'^([A-Z][A-Z0-9])([0-9]+)$').firstMatch(e);
-        if (m == null) throw err(13, 'bad pile entry $e');
-        pile[m.group(1)!] = int.parse(m.group(2)!);
-      }
+    final Map<String, int> pile;
+    try {
+      pile = f[13] == '-' ? {} : parseSilverCounts(f[13]);
+    } on FormatException catch (e) {
+      throw err(13, e.message);
     }
     final fv = f[14].split('|');
     if (fv.length != 2) throw err(14, 'expected DISPLAY|OWNED');
@@ -500,6 +522,7 @@ class Position {
       players: players,
       held: held,
       boardMarkers: boardMarkers,
+      effects: effects,
       pile: pile,
       favourDisplay: favourDisplay,
       favourOwned: favourOwned,

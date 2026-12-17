@@ -17,6 +17,7 @@ header        = "[" tag " " DQUOTE value DQUOTE "]"
 tag           = ALPHA *( ALPHA / DIGIT )
 value         = *( %x20-21 / %x23-5B / %x5D-10FFFF / "\"" DQUOTE / "\\" )
                 ; "\"" and "\\" are the two escapes; no line breaks
+; Optional promo setup tag: SilverPool (SPEC.md section 3.3.2).
 ; Known tags (SPEC.md section 3.2): Spec Board BoardVersion Players Modules
 ; Ruleset StartSeat Markers Missions Favours Position Event Site Date
 ; Seat1..Seat5 Colours Clock Result. A tag may appear at most once. Unknown
@@ -26,6 +27,10 @@ value         = *( %x20-21 / %x23-5B / %x5D-10FFFF / "\"" DQUOTE / "\\" )
 ; single spaces (SPEC.md section 4 defines each field).
 position-value = pos-field 16( " " pos-field )
 pos-field     = 1*( %x21 / %x23-5B / %x5D-7E )
+; SilverPool and position fields 13/14 (use "-" for an empty position field).
+silver-pool   = silver-count *( "," silver-count )
+silver-count  = marker-kind %x31-39 *DIGIT
+board-marker  = route "=" ( marker / ( "TR" / "BL" ) seat )
 
 ; ---- turns -----------------------------------------------------------------
 turn          = turn-number "." 1*BLANK seat ":" *( WS entry )
@@ -51,7 +56,8 @@ UPPER         = %x41-5A
 
 ; ---- actions ---------------------------------------------------------------
 income        = "I" [ 1*DIGIT "t" ] [ 1*DIGIT "m" ]
-place         = "P" piece 1*BLANK space
+place         = "P" piece 1*BLANK space [ 1*BLANK block-payment ]
+block-payment = %s"[BP=" 1*2piece "]"       ; extra pieces paid for Block
 displace      = "D" piece 1*BLANK space 1*BLANK "-" 1*2piece
 move          = "M" 1*( 1*BLANK step )
 step          = space ( ">" / "<>" ) space    ; "<>" swaps two pieces
@@ -62,8 +68,10 @@ reward        = ">" city                      ; office in that city
               / "^" ability "@" city          ; ability upgrade tile
               / "$" 1*DIGIT                   ; prestige level
 colour        = "g" / "s"
-marker-kind   = "EX" / "M3" / "AP" / "DV" / "A3" / "A4"
-marker        = marker-kind colour
+standard-kind = "EX" / "M3" / "AP" / "DV" / "A3" / "A4"
+promo-kind    = "XB" / "TR" / "BL"
+marker-kind   = standard-kind / promo-kind
+marker        = standard-kind colour / promo-kind "s"
 permanent     = "M2" [ "[" step-arg *( "," step-arg ) "]" ]
               / "DP"
               / "P2" [ "[" freed-arg [ "," freed-arg ] "]" ]
@@ -74,12 +82,15 @@ freed-arg     = piece "@" space
 place-arg     = freed-arg [ "<" space ]
 bonus         = "B" 1*BLANK marker [ "[" bonus-args "]" ]
 bonus-args    = ability                                   ; DV
+              / seat "," marker                           ; XB
+              / route                                     ; TR or BL
               / office "," office                         ; EX
               / m3-arg *( "," m3-arg )                    ; M3
 m3-arg        = "-" space                                 ; pick up
               / "+" space "<" space                       ; put down, from
 favour        = "F" 1*BLANK 2UPPER "[" marker "," marker "]"
 response      = "(" seat ":" 1*( *BLANK resp-step ) *BLANK ")"
+              / "(" seat ":" *BLANK "TR" ( 1*2piece / "-" ) *BLANK ")"
 resp-step     = "R" piece 1*BLANK space                   ; displaced piece
               / "A" piece 1*BLANK space [ "<" space ]     ; additional piece
               / "A-"                                      ; decline the rest

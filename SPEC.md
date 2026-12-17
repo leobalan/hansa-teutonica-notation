@@ -72,6 +72,7 @@ the awards), `endCities` (completed cities that end the game), `startMarkerRoute
 * **Abilities**: `A` actions, `P` privilege, `B` bank, `K` city keys, `L` book of knowledge.
 * **Markers**: kind + colour, e.g. `EXg`. Kinds: `EX` exchange, `M3` move three, `AP` additional post,
   `DV` develop, `A3` +3 actions, `A4` +4 actions. Colour `g` gold, `s` silver.
+  Silver only: `XB` Exchange Bonus Marker, `TR` Tribute, `BL` Block Trade Route (3.3.2).
 * **Permanent markers** (maritime routes on East and Britannia): `M2` move two, `DP` develop
   privilege, `P2` place two, `GC` establish a green-city post, `PW` place two in Wales or Scotland.
 
@@ -116,6 +117,7 @@ MUST NOT appear twice. Unknown tags MUST be preserved by writers and ignored by 
 | `Ruleset` | no | rules edition; the reference corpus uses `HTBB-1` (the rules as the reference engine implements them) |
 | `StartSeat` | no (default 1) | seat that takes turn 1 |
 | `Markers` | yes, unless `Position` | the starting gold markers: `ROUTE=KINDg` entries, space separated, sorted; standard setup holds exactly one each of `EXg`, `APg` and `M3g`, in any arrangement over the three tavern routes (the validator checks this) |
+| `SilverPool` | for nonstandard supplies | starting silver counts, never draw order; omit with `Position` |
 | `Missions` | with MC | `seat=Mn` entries (card `n`), sorted by seat |
 | `Favours` | with EF | the initial display, in display order, one tile per seat |
 | `Position` | no | an HTN-POS string (section 4) the record starts from, instead of the standard setup (3.5) |
@@ -149,9 +151,10 @@ appended to an item. Both are discarded by the canonical form (the commentary va
 | Token | Meaning | Notes |
 |---|---|---|
 | `I`, `I3t`, `I2t1m` | **Income**: take that many traders/merchants from general stock | `I` alone = took nothing (none available). Canonical order: traders then merchants |
-| `Pt SPACE`, `Pm SPACE` | **Place** a trader/merchant from supply onto an empty space | |
+| `Pt SPACE`, `Pm SPACE` | **Place** a trader/merchant from supply onto an empty space | append Block payment if applicable (3.3.2) |
 | `Dt SPACE -p` | **Displace**: put own piece (`t`/`m`) on an opposing piece's space, paying `p` (`t`, `tm`...) from supply as extra cost | the displaced piece's owner answers next, see Response |
-| `( s: ... )` | **Response** by seat `s` (never the active seat) right after a `D` | steps below |
+| `( s: ... )` | **Displacement response** by seat `s` (never the active seat) right after a `D` | steps below |
+| `( s: TRtm )` | **Tribute** received by seat `s`, possibly the active seat, after establishing an office | see 3.3.2 |
 | `( s: ITt )`, `( s: ITm )`, `( s: IT- )` | **Income favour response** by seat `s`, the holder of the Income favour tile (`IT`), right after another seat's `I...` | see below |
 | `M STEP STEP...` | **Move** own pieces; one action | `FROM>TO` moves a piece to an empty space, `FROM<>TO` swaps two pieces |
 | `C ROUTE [reward] [=KIND] [+PERM]` | **Create trade route**: cash in a route fully occupied by the active seat | reward, draw and permanent in this order |
@@ -252,6 +255,43 @@ A complete table mapping every player choice in the game to a token is in
 reader need not know the rules to follow the game), and **nothing derivable is written** (so there is
 one way to write a game).
 
+#### 3.3.2 Promo bonus markers
+
+The [Pegasus promo rules](https://pegasus.de/en/NetiMedia/download?mediaId=018e5c286f6b71978e007c85dadb6891)
+keep 15 markers. Always use the three gold starters from `Markers`. The default twelve
+silvers are `A32,A42,AP3,DV2,EX2,M31` (two-letter kind followed by count). To substitute
+promos, declare the **whole** silver supply, e.g. `[SilverPool "A31,A41,AP2,BL1,DV2,EX2,M31,TR1,XB1"]`.
+Use each kind at most once, positive counts only, totaling 12. The standard counts are
+upper bounds; up to two of each promo may replace any six or fewer standard silvers.
+For example, `A31,A41,AP1,BL2,DV1,EX1,M31,TR2,XB2` uses all six promos.
+Omitting the header on a normal start retains standard play. No new module is required.
+
+Draw, queue and place promos as usual: `=TR` records a draw, not a deployment.
+A later claim collects `TRs`. Like other unused markers, promos can pay for a Favour.
+
+* `B XBs[2,M3g]` gives seat 2 the **used** Exchange Bonus Marker and takes their used
+  gold Move Three into the active seat's **unused** markers. The target must be another
+  seat. This is not the office exchange `EX`.
+* `B TRs[HAM-LUB]` or `B BLs[HAM-LUB]` commits one trader from the player's personal
+  supply to the marker, not a route space. Both stay until game end. They count for
+  that player's marker scoring, not as collectibles, desk markers or printed effects.
+  They do not prevent another marker from being placed on the same route.
+* After an office in either endpoint city (including `>>` or `+GC`), append one
+  response per triggered Tribute, even for the active seat. Record the actual transfer
+  from the owner's general stock to personal supply: `(1: TRtm)` takes one of each;
+  `TRtt`, `TRmm`, `TRt`, `TRm` or `TR-` record other outcomes, not an optional decline.
+  Write responses after the complete `C` item. A live last turn can stop before a
+  response; the next gameplay item or turn requires all transfers to be recorded.
+* `Pt HAM-LUB.1 [BP=m]` places a trader and returns a merchant to general stock for Block.
+  The `[BP=...]` annotation is part of the Place item, not commentary; the
+  displacement `-<pay>` syntax is unchanged.
+  Record the actual extra pieces paid, including by the owner. This applies to ordinary
+  Place only, not to displacement, moves or marker actions.
+
+The validator tracks marker locations for explicit pools and promo positions. It does
+not check piece availability or simulate the rules engine. Compare the [mixed game](test/scenarios/promo-mixed.htn)
+and its [turn 13 continuation](test/scenarios/promo-resume.htn).
+
 ### 3.4 Canonical form
 
 Two records that describe the same game MUST have the same canonical form. The canonical writer:
@@ -267,7 +307,8 @@ Two records that describe the same game MUST have the same canonical form. The c
    `{text}` after the item and glyphs directly after the token);
 5. ends the file with one LF.
 
-Canonicalisation is idempotent.
+When present, insert `SilverPool` immediately after `Markers`, sorted by kind with
+commas and no spaces. Canonicalisation is idempotent.
 
 ### 3.5 Starting from a position
 
@@ -276,7 +317,7 @@ A record MAY start in the middle of a game, as a PGN with `SetUp`/`FEN` does. Th
 setup. It makes a snippet - a puzzle, a test case, an example of one rare move - self-contained.
 
 * `Board`, `BoardVersion`, `Players` and `Modules` are still required and MUST agree with the position.
-* `StartSeat`, `Markers`, `Missions` and `Favours` MUST be omitted: that state is in the position.
+* `StartSeat`, `Markers`, `SilverPool`, `Missions` and `Favours` MUST be omitted: that state is in the position.
 * The first turn line carries the position's turn number and seat; later turns continue from there:
   turn `n` belongs to seat `((SEAT - 1 + n - TURN) mod Players) + 1`, where `TURN:SEAT` is field 3. If
   the position already has actions taken (field 4), the first line holds only the rest of that turn.
@@ -327,11 +368,19 @@ per kind* is, because that is what a player can infer.)
 | 10 | east-west | `-` or `rank:seat,...` | `-` |
 | 11 | players | `seat:<t>t<m>m:<A><P><B><K><L>:vp:postgameVp`, `;`-separated | `1:5t1m:11111:0:0;...` |
 | 12 | held markers | `seat=MARKER,...` per seat, `;`-separated; `*` suffix = used | `1=EXg,A3s*;2=-` |
-| 13 | board markers | `ROUTE=MARKER,...` markers lying next to routes | `BRE-OSN=EXg` |
+| 13 | board markers | `ROUTE=MARKER` collectible or `ROUTE=TRseat` / `ROUTE=BLseat` deployed | `HAM-LUB=A3s,HAM-LUB=BL2,HAM-LUB=TR1` |
 | 14 | silver pile | `KIND<count>,...` | `EX2,M31` |
 | 15 | favours | `display,...|seat=tiles;...` | `-|1=-;2=-` |
 | 16 | missions | `-` or `seat=Mn;...` | `-` |
 | 17 | status | `p` playing, `o` over | `p` |
+
+Sort field 13 by the complete entry. A route can have one collectible plus multiple
+deployed effects. Each effect includes an owner and implies one committed trader;
+do not also include that trader in fields 7 or 11, or the marker in field 12. Thus
+`HAM-LUB=TRs` can be collected, while `HAM-LUB=TR1` pays seat 1 and stays in play.
+Field 14 contains only the remaining supply. In promo positions the queue, hands
+(including used markers), board, effects and pile together account for the original
+three gold and twelve silver markers. Resume with known queue entries between actions.
 
 ### 4.1 Pending sub-steps (field 5)
 

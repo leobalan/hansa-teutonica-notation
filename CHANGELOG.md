@@ -4,6 +4,9 @@
 
 First draft of the notation.
 
+- Optional `SilverPool` and promo Exchange, Tribute and Block in HTN and HTN-POS
+  (#6). Standard setups keep their existing spelling and gold starters.
+
 - Phase 0: `docs/inventory.md` (choice points, randomness, per-board facts, rules questions).
 - Phase 1: `SPEC.md`, `grammar.abnf`, five board files and `boards/schema.json`.
 - Phase 2: Dart package `htn` (parser, canonical writer, HTN-POS, board loader, structural validator,

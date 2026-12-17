@@ -85,11 +85,14 @@ class Income extends Item {
   Income(this.traders, this.merchants);
 }
 
-/// `Pt LUB-HAM.2`.
+/// `Pt LUB-HAM.2` or `Pt HAM-LUB.1 [BP=m]`.
 class Place extends Item {
   final String piece;
   final String space;
-  Place(this.piece, this.space);
+
+  /// Additional pieces paid for Block Trade Route, never for Move or Displace.
+  final String? pay;
+  Place(this.piece, this.space, {this.pay});
 }
 
 /// `Dt LUB-HAM.2 -t`.
@@ -212,7 +215,8 @@ class Favour extends Item {
   Favour(this.tile, this.markers);
 }
 
-/// One step in a displaced player's response.
+/// One response step. Tribute ('T') carries the actual mix in [piece], or
+/// null for no transfer.
 class RespStep {
   /// `R` (displaced piece), `A` (additional piece), `-` (decline the rest) or
   /// `I` (Income favour: the holder of tile `IT` takes a trader or merchant,
@@ -234,6 +238,8 @@ class Response extends Item {
 
   /// True for the Income favour response `(s: ITt)`, `(s: ITm)`, `(s: IT-)`.
   bool get isIncomeFavour => steps.isNotEmpty && steps.first.kind == 'I';
+
+  bool get isTribute => steps.isNotEmpty && steps.first.kind == 'T';
 }
 
 /// `*GOS-HIL`: place a drawn bonus marker at the end of a turn.

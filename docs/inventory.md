@@ -33,6 +33,11 @@ omitted (see column "derived, not written").
 | 13 | End of turn | active | where to place each marker drawn this turn | `*HAM-LUB` | - |
 | 14 | Acquire Favour (EF) | active, only as first thing in a turn | which tile of the display and which two held markers to hand in; the turn then ends | `F DA[EXs,A3s]` | - |
 | 15 | Setup | none (random) | start seat, the 3 starting gold markers on their routes, mission cards, favour display | headers `StartSeat`, `Markers`, `Missions`, `Favours` | - |
+| 16 | Promo selection | table | which silver markers to include | `SilverPool` counts (SPEC 3.3.2) | never draw order |
+| 17 | Exchange Bonus Marker | active | opponent and used marker | `B XBs[2,A3s]` | new ownership and used states |
+| 18 | Deploy Tribute or Block | active | route | `B TRs[HAM-LUB]`, `B BLs[HAM-LUB]` | owner commits one trader |
+| 19 | Tribute after an office | owner, possibly active | pieces transferred | `(1: TRtm)` | endpoint trigger |
+| 20 | Ordinary Place on a blocked route | active | piece(s) returned | `Pt HAM-LUB.1 [BP=m]` | Block owner also pays |
 
 Choices the UI has but that are **not** moves, and so have no token: selecting a piece then changing
 your mind; a Move cancelled before any piece moved; the game offering "end turn" (ending is implicit in
@@ -44,7 +49,7 @@ the next turn header); undo (the engine has it, a record is the post-undo histor
 |---|---|---|
 | Which gold marker lies on each starting route | all | `Markers` header, outcome (not a seed) |
 | Who starts | all | `StartSeat` header |
-| Silver pile order | nobody; each draw is revealed to the drawer's table | each draw as `=KIND` on the route that claimed the marker. The pile composition (12 silver markers) is fixed, so the not-yet-drawn rest is derivable |
+| Silver pile order | hidden | each draw as `=KIND` on the route that claimed the marker. Subtract draws from `SilverPool` or the standard twelve; for a position start, use field 14 |
 | Mission cards dealt (MC) | owner only during play | `Missions` header (complete once the game is over) |
 | Favour tiles revealed (EF) | all | `Favours` header |
 | The AI's tie-breaks | - | not part of the game |

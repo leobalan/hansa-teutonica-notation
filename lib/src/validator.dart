@@ -1,6 +1,7 @@
 import 'board.dart';
 import 'model.dart';
 import 'pos.dart';
+import 'promo.dart';
 import 'syntax.dart';
 
 enum Severity { error, warning }
@@ -115,7 +116,13 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
       err('[Position] is a finished game; no record can start from it');
       return out;
     }
-    for (final tag in const ['StartSeat', 'Markers', 'Missions', 'Favours']) {
+    for (final tag in const [
+      'StartSeat',
+      'Markers',
+      'SilverPool',
+      'Missions',
+      'Favours'
+    ]) {
       if (r.header(tag) != null) {
         err('[$tag] must be omitted with [Position]: the position holds it');
       }
@@ -288,6 +295,7 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
     }
   }
 
+  final promos = PromoChecks(r, board, start, err);
   var expectedTurn = startTurn;
   // tile -> seat that holds it; a [Position] start may already hold tiles.
   final favourHolder = <String, int>{
@@ -350,6 +358,7 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
 
     for (final it in t.items) {
       final l = it.line, c = it.col;
+      if (it is! Comment) promos.check(t.seat, it);
       if (it is! Comment && !(it is Response && !it.isIncomeFavour)) {
         finishDisplacement();
       }
@@ -489,6 +498,7 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
           if (it.seat < 1 || it.seat > players) {
             err('response seat ${it.seat} out of range', l, c);
           }
+          if (it.isTribute) break; // Includes self-tribute, not displacement.
           if (it.seat == t.seat)
             err('a seat cannot respond to its own displacement', l, c);
           if (it.isIncomeFavour) {
@@ -622,6 +632,7 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
       prev = it;
     }
     // The last turn can be a live prefix; a later turn closes this response.
+    if (t != r.turns.last) promos.finishTributes(t.line, t.col);
     if (t != r.turns.last) finishDisplacement();
     flushAwaiting(t.line, t.col);
     if (placed > draws) {
@@ -748,6 +759,7 @@ List<Diagnostic> validatePosition(Position p, BoardRegistry registry) {
   for (final r in p.boardMarkers.keys) {
     if (!board.routes.containsKey(r)) err('board marker: unknown route $r');
   }
+  checkPromoPosition(p, board, err);
   for (final l in p.prestige.keys) {
     if (!board.prestigeLevels.contains(l))
       err('prestige level $l does not exist');

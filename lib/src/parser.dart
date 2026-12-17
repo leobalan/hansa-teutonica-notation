@@ -162,7 +162,8 @@ class _Parser {
   }
 
   static final _incomeRe = RegExp(r'I((?:[0-9]+[tm])*)');
-  static final _placeRe = RegExp('P([tm]) +($spacePat)');
+  static final _placeRe =
+      RegExp(r'P([tm]) +(' + spacePat + r')(?: +\[BP=([tm]{1,2})\])?');
   static final _displaceRe = RegExp('D([tm]) +($spacePat) +-([tm]{1,2})');
   static final _stepRe = RegExp('($spacePat)(<>|>)($spacePat)');
   static final _routeRe = RegExp('C +($routePat)');
@@ -194,7 +195,7 @@ class _Parser {
         final m = match(_placeRe);
         if (m == null) fail('expected "P<t|m> <space>", e.g. Pt LUB-HAM.2');
         p = m.end;
-        return Place(m.group(1)!, m.group(2)!);
+        return Place(m.group(1)!, m.group(2)!, pay: m.group(3));
       case 'D':
         final m = match(_displaceRe);
         if (m == null) {
@@ -367,6 +368,17 @@ class _Parser {
         if (args.length != 2 || !args.every(officeRe.hasMatch)) {
           bad('expects two offices, e.g. [HAM#1,HAM#2]');
         }
+      case 'XB':
+        if (args.length != 2 ||
+            !RegExp(r'^[1-5]$').hasMatch(args.first) ||
+            !isMarker(args.last)) {
+          bad('expects a seat and a used marker, e.g. [2,A3s]');
+        }
+      case 'TR':
+      case 'BL':
+        if (args.length != 1 || !routeRe.hasMatch(args.single)) {
+          bad('expects one route, e.g. [HAM-LUB]');
+        }
       case 'M3':
         if (args.isEmpty ||
             !args.every((a) => _pickArg.hasMatch(a) || _dropArg.hasMatch(a))) {
@@ -400,6 +412,13 @@ class _Parser {
     final m = RegExp(r'\(([1-5]):').matchAsPrefix(s, p);
     if (m == null) fail('expected "(<seat>: ...)"');
     p = m.end;
+    skipBlanks();
+    final tribute = match(RegExp(r'TR([tm]{1,2}|-)[ \t]*\)'));
+    if (tribute != null) {
+      p = tribute.end;
+      return Response(int.parse(m[1]!),
+          [RespStep('T', tribute[1] == '-' ? null : tribute[1], null, null)]);
+    }
     final steps = <RespStep>[];
     while (true) {
       skipBlanks();
