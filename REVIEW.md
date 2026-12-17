@@ -49,6 +49,10 @@ Wales-or-Scotland. Page numbers are mostly missing and need to be added from the
   All 14 pass. Canonical outputs are in `test/scenarios/` and have golden tests. The scenarios found
   one notation bug (parser rejected `<SRC` in `+PW` args), now fixed. Not covered:
   * `+PW` with a board-sourced piece (`<SRC`): parser and writer are unit-tested only.
+    In the reference engine the three-space CAL-SOU claim returns at least two
+    pieces to stock even if one goes into an office. That supplies both placements
+    before the board fallback can be reached. The notation retains the fallback
+    described in the Big Box rules (p. 13).
     East's `+P2` instead uses pieces from the claimed route and does not accept `<SRC`.
   * Additional offices (`CITY#aN`) never appear in finished-game text; covered by HTN-POS only.
   * HTN-POS pending codes `K`, `T`, `W` have no example in the docs and no scenario.

@@ -194,14 +194,24 @@ void main() {
           contains(contains('Welsh or Scottish')));
     }
     expect(check('C SAL-SOU =A3 *DUR-YOR'), isEmpty);
-    expect(check('M LAN-RIC.1>CDF-MON.1'),
-        contains(contains('country transition')));
-    expect(check('M CDF-MON.1>LAN-RIC.1'), isEmpty);
+    // Ordinary Move: each country can reach itself and England only.
+    const england = 'LAN-RIC';
+    const countries = [england, 'CDF-MON', 'CAR-FAL'];
+    for (final from in countries) {
+      for (final to in countries) {
+        final illegal = contains(contains('country transition'));
+        expect(check('M $from.1>$to.2'),
+            from == to || to == england ? isEmpty : illegal,
+            reason: 'Move $from to $to');
+        for (final action in [
+          'B M3g[-$from.1,+$to.2<$from.1]',
+          'C CAL-CTB +M2[$from.1>$to.2]',
+        ]) {
+          expect(check(action), from == to ? isEmpty : illegal, reason: action);
+        }
+      }
+    }
     expect(check('M CDF-MON.1<>LAN-RIC.1'),
-        contains(contains('country transition')));
-    expect(check('B M3g[-CDF-MON.1,+CAR-FAL.1<CDF-MON.1]'),
-        contains(contains('country transition')));
-    expect(check('C CAL-CTB +M2[CDF-MON.1>CAR-FAL.1]'),
         contains(contains('country transition')));
     expect(
         check('C CAL-SOU +PW[t@DUR-YOR.1]'), contains(contains('must place')));

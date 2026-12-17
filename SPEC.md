@@ -171,15 +171,36 @@ visible in the position and is not repeated.
 Write the end-of-turn `*ROUTE` entries in the order of the recorded draws: the first entry is
 the destination of the first `=KIND` draw, the second is the destination of the second draw,
 and so on. This is a recording convention, not a rule about the physical order of placement.
+A validator expects every pending draw to have a placement before the next turn begins.
+The last turn of a live record may still have replacements waiting.
 For example, in this [three-draw turn excerpt](test/scenarios/three-replacement-markers.htn),
 the player draws `A3`, `DV`, and `EX`, in that order. The entries
 `*HAM-LUB *DOR-DUI *ARN-DUI` put the new +3 Actions marker on Hamburg–Lübeck, Develop Ability
 on Dortmund–Duisburg, and Exchange Trading Posts on Arnhem–Duisburg.
 
-Permanent markers: `+M2[STEP...]` use it (steps as in `M`); `+DP`; `+P2[p@SPACE,p@SPACE]` the freed
-pieces from the claimed route placed (type `p`), with no `<SRC`; `+GC[CITY:p]` post in a green city; `+PW[p@SPACE<SRC,...]` pieces into Wales
-or Scotland, `<SRC` the own piece lifted when stock ran out. **Absence of `+` means the marker was
-declined or the route has none.**
+Permanent markers: `+M2[STEP...]` move any two (steps as in `M`); `+DP` develop privilege;
+`+GC[CITY:p]` establish a post in a green city. **Absence of `+` means the marker was
+declined or the route has none.** The two Place Two effects have different sources:
+
+* East: `+P2[p@SPACE,p@SPACE]` uses pieces from the claimed route instead of returning them
+  to general stock. Never write `<SRC` (Big Box, p. 11).
+* Britannia: `+PW[p@SPACE,...]` places pieces in Wales and/or Scotland. Take them from
+  general stock, then personal supply if stock is empty. Only when both are empty, lift
+  an own piece from the board and append `<SRC` to its destination (Big Box, p. 13).
+
+**Britannia country checks** (Big Box, pp. 12–13). Use the country of each **route**,
+not the cities at its ends. Scotland is present only on the 4–5 player board.
+
+* Ordinary `M` needs no permission. A piece in England (white) stays in England.
+  A piece in Wales (brown) may stay in Wales or move to England. A piece in Scotland
+  (blue) may stay in Scotland or move to England. Neither may move to the other.
+  Both directions of a swap must be legal.
+* Move Three (`B M3`) and permanent Move Two (`+M2`) keep **each piece** in its
+  original country, even when exchanging positions. Moving from Wales or Scotland
+  to England is not an option for these markers.
+* Replacement markers (`*ROUTE`) cannot go on Welsh or Scottish routes or on routes
+  with a permanent marker. England alone is not sufficient: the usual placement
+  rules still apply.
 
 Bonus markers: `B A3s`, `B A4g` (+3/+4 actions); `B DVs[K]` develop ability `K`; `B EXg[HAM#1,HAM#2]`
 exchange the pieces in two offices of one city; `B M3s[-SPACE,+SPACE<SPACE,...]` move three: `-S`
