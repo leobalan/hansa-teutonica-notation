@@ -62,13 +62,16 @@ int main(List<String> argv) {
     switch (cmd) {
       case 'parse':
         final r = parseRecord(read(file));
+        warnAboutSpec(r);
         stdout.writeln(
             'ok: ${r.headers.length} headers, ${r.turns.length} turns');
         return 0;
       case 'format':
         final text = read(file);
-        final out = writeRecord(parseRecord(text),
-            keepCommentary: rest.contains('--keep-comments'));
+        final r = parseRecord(text);
+        warnAboutSpec(r);
+        final out =
+            writeRecord(r, keepCommentary: rest.contains('--keep-comments'));
         if (rest.contains('--write') && file != '-') {
           File(file).writeAsStringSync(out);
         } else {
@@ -88,6 +91,7 @@ int main(List<String> argv) {
         return errors == 0 ? 0 : 1;
       case 'stats':
         final r = parseRecord(read(file));
+        warnAboutSpec(r);
         stdout.write(stats(r));
         return 0;
       case 'pos':
@@ -111,6 +115,11 @@ int main(List<String> argv) {
     stderr.writeln('error: ${e.message} (${e.path})');
     return 1;
   }
+}
+
+void warnAboutSpec(GameRecord r) {
+  final warning = r.specVersionWarning;
+  if (warning != null) stderr.writeln('warning: $warning');
 }
 
 String stats(GameRecord r) {
