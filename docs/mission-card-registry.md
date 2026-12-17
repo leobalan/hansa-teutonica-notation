@@ -6,8 +6,8 @@ the mission without a shared mapping. Renumbering IDs by guessing from
 another game's shuffled deck risks silently changing existing results.
 
 Publish the nine verified base-game cards as data: stable ID and three
-base-board city codes. Confirm the mapping against the printed cards and the
-exporter that produced the current corpus before making it normative. If a
+base-board city codes. Confirm the mapping against the printed cards and
+existing records before making it normative. If a
 different historical mapping was shipped, identify it rather than silently
 reinterpreting old records. An independent scoring fixture should use a known
 card and distinguish presence in a target city from controlling all three.
