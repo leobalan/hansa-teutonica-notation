@@ -76,6 +76,11 @@ class _Parser {
         final value = m
             .group(2)!
             .replaceAllMapped(RegExp(r'\\(["\\])'), (x) => x.group(1)!);
+        if (tag == 'Spec') {
+          final version = htnSpecVersionRe.firstMatch(value);
+          if (version == null) fail('invalid Spec version "$value"', p);
+          if (version[1] != '0') fail('unsupported Spec "$value"', p);
+        }
         headers.add(Header(tag, value));
         p = m.end;
       } else {

@@ -37,6 +37,17 @@ void main() {
       final r = parseRecord('$hdr[Note "hi"]\n');
       expect(r.header('Note'), 'hi');
     });
+    test('Spec rejects unsupported major versions and exposes 0.x warnings',
+        () {
+      for (final version in ['1.0', '0.nope']) {
+        expectError(hdr.replaceFirst('0.1.0-draft', version),
+            line: 1, message: 'Spec');
+      }
+      final compatible = parseRecord(hdr.replaceFirst('0.1.0-draft', '0.2'));
+      expect(compatible.specVersionWarning, contains('0.2'));
+      expect(writeRecord(compatible), contains('[Spec "0.2"]'));
+      expect(parseRecord(hdr).specVersionWarning, isNull);
+    });
     test('malformed header is an error with position', () {
       expectError('[Spec 0.1]\n', line: 1);
     });

@@ -24,6 +24,13 @@ void main() {
         isEmpty);
   });
 
+  test('validate warns for a different 0.x Spec', () {
+    final rec = parseRecord(hdr.replaceFirst('0.1.0-draft', '0.2'));
+    final warning = validateRecord(rec, registry).single;
+    expect(warning.severity, Severity.warning);
+    expect(warning.message, contains('0.2'));
+  });
+
   test('unknown board', () {
     expect(errors('', header: hdr.replaceFirst('HT-BASE-3', 'HT-NOPE')),
         isNotEmpty);
@@ -109,8 +116,58 @@ void main() {
         contains(contains('cannot respond to its own')));
   });
 
+  test('completed displacement needs one R, which may follow an extra', () {
+    const prefix = '1. 2: Dt GOT-QUE.1 -t ';
+    const next = '\n2. 3: I3t';
+    expect(errors('$prefix(1: Am GOS-QUE.1 Rt GOS-HIL.1)$next'), isEmpty);
+    expect(errors('$prefix(1: A-)$next'), contains(contains('exactly one R')));
+    expect(errors('$prefix(1: Rt GOS-QUE.1 Rt GOS-QUE.2)'),
+        contains(contains('only relocate one')));
+    expect(errors('$prefix(1: Am GOS-QUE.1)'), isEmpty);
+    expect(errors('$prefix(1: Rt GOS-QUE.1 A- At GOS-QUE.2)'),
+        contains(contains('after A-')));
+    expect(errors('$prefix(1: Am GOS-QUE.1) (3: Rt GOS-HIL.1)'),
+        contains(contains('one seat')));
+  });
+
   test('more marker placements than draws', () {
     expect(errors('1. 2: *GOS-HIL'), contains(contains('marker placement')));
+  });
+
+  test('East: a replacement cannot be placed on a permanent-marker route', () {
+    final h = hdr.replaceFirst('HT-BASE-3', 'HT-EAST').replaceFirst(
+        RegExp(r'\[Markers.*\]'),
+        '[Markers "ALL-BRN=M3g BRA-TAN=EXg KUL-STT=APg"]');
+    expect(errors('1. 2: C BRA-TAN =A3 *MAL-STR', header: h),
+        ['marker placement: MAL-STR already has a permanent bonus marker']);
+    expect(errors('1. 2: C BRA-TAN =A3 *HAL-MAG', header: h), isEmpty);
+  });
+
+  test('Britannia: a replacement cannot be placed on a permanent-marker route',
+      () {
+    final h = hdr.replaceFirst('HT-BASE-3', 'HT-BRIT-3').replaceFirst(
+        RegExp(r'\[Markers.*\]'),
+        '[Markers "COV-NOT=APg LAN-RIC=EXg SAL-SOU=M3g"]');
+    expect(errors('1. 2: C SAL-SOU =A3 *CAL-CTB', header: h),
+        ['marker placement: CAL-CTB already has a permanent bonus marker']);
+    expect(errors('1. 2: C SAL-SOU =A3 *DUR-YOR', header: h), isEmpty);
+  });
+
+  test('Missions validates assignments without guessing hidden cards', () {
+    final mc = hdr.replaceFirst('[Modules "-"]', '[Modules "MC"]');
+    List<Diagnostic> check(String deal) => validateRecord(
+        parseRecord('$mc[Missions "$deal"]\n\n1. 2: I3t\n'), registry);
+    expect(check('1=M1 2=M2 3=M3'), isEmpty);
+    expect(check('1=M1').single.severity, Severity.warning);
+    final bad = check('1=M1 1=M2 2=M1 3=M99 4=M3').map((d) => d.message);
+    expect(
+        bad,
+        containsAll([
+          contains('listed twice'),
+          contains('dealt twice'),
+          contains('invalid assignment'),
+          contains('out of range')
+        ]));
   });
 
   test('replacement placements close a continuing turn', () {

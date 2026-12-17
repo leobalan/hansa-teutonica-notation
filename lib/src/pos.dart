@@ -333,6 +333,10 @@ class Position {
     if (pending != '-' && !RegExp(r'^[DMKTW][^ ]*$').hasMatch(pending)) {
       throw err(4, 'malformed pending sub-step');
     }
+    if (pending.startsWith('D') &&
+        !RegExp('^D[1-5]:$routePat:[tm]:[up]:[0-9]+\$').hasMatch(pending)) {
+      throw err(4, 'malformed pending displacement');
+    }
     // Route ids are city codes in alphabetical order (SPEC 2.1); reject any
     // route-shaped token in the route-bearing fields that is not.
     for (final i in [4, 6, 12]) {
@@ -466,7 +470,10 @@ class Position {
       for (final e in f[15].split(';')) {
         final m = RegExp(r'^([1-5])=(M[1-9])$').firstMatch(e);
         if (m == null) throw err(15, 'bad mission entry $e');
-        missions[int.parse(m.group(1)!)] = m.group(2)!;
+        final seat = int.parse(m.group(1)!);
+        if (missions.containsKey(seat))
+          throw err(15, 'duplicate mission seat $seat');
+        missions[seat] = m.group(2)!;
       }
     }
     if (f[16] != 'p' && f[16] != 'o') throw err(16, 'expected p or o');
