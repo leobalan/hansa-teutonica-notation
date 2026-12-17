@@ -186,6 +186,13 @@ exchange the pieces in two offices of one city; `B M3s[-SPACE,+SPACE<SPACE,...]`
 lifts an opposing piece from space `S`, `+S<O` puts down a held piece on `S` (it came from `O`);
 `B APg` is never written - Additional Post is spent by the `>>` reward.
 
+Exchange swaps two adjacent established trading posts in the same city. The player must own
+at least one of them; piece shape and privilege do not matter. A post created with Additional
+Trading Post cannot be exchanged (Big Box, p. 8). Ownership and the origin of an additional
+post in a green city require replay. Move Three lifts at most three opponents' pieces (p. 9);
+each drop names a still-held source. A live record may end mid-marker, but all pieces must
+be placed before another gameplay item or turn.
+
 Response steps: `Rp SPACE` places the displaced piece (mandatory, so it is always present once
 the engine asked for it - even when it was forced); `Ap SPACE[<SRC]` places an additional piece
 (optionally lifted from `SRC` when no stock remains); `A-` declines the remaining additional

@@ -208,6 +208,32 @@ void main() {
     expect(check('C CAL-SOU +PW[t@CDF-MON.1,t@CAR-FAL.1]'), isEmpty);
   });
 
+  test('Additional Post is a route reward, not a standalone bonus', () {
+    expect(errors('1. 2: B APg'), contains(contains('>> route reward')));
+  });
+
+  test('Move Three can hold pieces only at the live end of a record', () {
+    const lift = '1. 2: B M3s[-HAM-LUB.1]';
+    expect(errors(lift), isEmpty);
+    expect(errors('$lift I'), contains(contains('place all held')));
+    expect(errors('$lift\n2. 3: I'), contains(contains('place all held')));
+    expect(errors('1. 2: B M3s[-HAM-LUB.1,+HAM-STA.1<HAM-LUB.1] I'), isEmpty);
+    expect(errors('1. 2: B M3s[+HAM-STA.1<HAM-LUB.1]'),
+        contains(contains('currently held')));
+    expect(errors('1. 2: B M3s[-HAM-LUB.1,-HAM-LUB.1]'),
+        contains(contains('already held')));
+    expect(errors('1. 2: B M3s[-HAM-LUB.1,-HAM-LUB.2,-HAM-STA.1,-HAM-STA.2]'),
+        contains(contains('at most three')));
+  });
+
+  test('Exchange checks base office adjacency and Additional Trading Posts',
+      () {
+    expect(errors('1. 2: B EXg[HAM#1,HAM#2]'), isEmpty);
+    expect(errors('1. 2: B EXg[HAM#1,HAM#3]'), contains(contains('adjacent')));
+    expect(errors('1. 2: B EXg[HAM#a1,HAM#1]'),
+        contains(contains('Additional Trading Post')));
+  });
+
   test('favour tile needs module EF', () {
     expect(
         errors('1. 2: F DA[EXs,A3s]'), contains(contains('require module EF')));

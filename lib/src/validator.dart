@@ -418,21 +418,53 @@ List<Diagnostic> validateRecord(GameRecord r, BoardRegistry registry) {
           }
         case Bonus():
           final kind = it.marker.substring(0, 2);
+          if (kind == 'AP') {
+            err('Additional Post is spent as a >> route reward', l, c);
+          }
+          final heldSources = <String>{};
+          var pickups = 0;
           for (final a in it.args) {
             if (kind == 'EX') {
               if (officeRe.hasMatch(a)) checkOffice(a, l, c);
             } else if (kind == 'M3') {
               checkMoveArg(a, l, c);
-              if (a.startsWith('+')) {
+              if (a.startsWith('-')) {
+                if (++pickups > 3)
+                  err('Move Three allows at most three pickups', l, c);
+                if (!heldSources.add(a.substring(1))) {
+                  err('Move Three cannot lift a source already held', l, c);
+                }
+              } else {
                 final ends = a.substring(1).split('<');
+                if (!heldSources.remove(ends[1])) {
+                  err('Move Three drop must name a currently held source', l,
+                      c);
+                }
                 checkTransition(ends[1], ends[0], l, c, sameCountry: true);
               }
             }
           }
-          if (kind == 'EX' &&
-              it.args.length == 2 &&
-              it.args[0].substring(0, 3) != it.args[1].substring(0, 3)) {
-            err('Exchange offices must be in the same city', l, c);
+          // Only the last gameplay item of a live prefix may still hold pieces.
+          if (heldSources.isNotEmpty &&
+              (t != r.turns.last ||
+                  it != t.items.lastWhere((x) => x is! Comment))) {
+            err('Move Three must place all held pieces before continuing', l,
+                c);
+          }
+          if (kind == 'EX' && it.args.length == 2) {
+            final left = it.args[0].split('#');
+            final right = it.args[1].split('#');
+            if (left[0] != right[0]) {
+              err('Exchange offices must be in the same city', l, c);
+            } else if (left[1].startsWith('a') || right[1].startsWith('a')) {
+              // A given additional address could be green-city or Additional
+              // Post. Resolving that origin requires replay.
+              if (board.cities[left[0]]?.green == false) {
+                err('Exchange cannot use an Additional Trading Post', l, c);
+              }
+            } else if ((int.parse(left[1]) - int.parse(right[1])).abs() != 1) {
+              err('Exchange needs two adjacent offices', l, c);
+            }
           }
         case MarkerPlace():
           if (checkRoute(it.route, l, c, 'marker placement')) {
